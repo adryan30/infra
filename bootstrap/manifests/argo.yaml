@@ -4,21 +4,37 @@ global:
 certificate:
   enabled: true
 
+dex:
+  enabled: false
+
 configs:
   cm:
     statusbadge.enabled: "true"
+    oidc.config: |
+      name: Keycloak
+      issuer: https://auth.adryan.me/realms/master
+      clientID: $argocd-oidc-secret:clientId
+      clientSecret: $argocd-oidc-secret:clientSecret
+      requestedScopes:
+        - openid
+        - profile
+        - email
+  rbac:
+    scopes: "[groups, email]"
+    policy.csv: |
+      g, adryan1990@gmail.com, role:admin
+      g, admin@adryan.me, role:admin
   params:
     server.insecure: true
 
 server:
   metrics:
+    enabled: true
+    serviceMonitor:
       enabled: true
-      serviceMonitor:
-        enabled: true
 
 controller:
   metrics:
     enabled: true
-    serviceMonitor: 
+    serviceMonitor:
       enabled: true
-  
