@@ -9,6 +9,7 @@ dex:
 
 configs:
   cm:
+    admin.enabled: "false"
     statusbadge.enabled: "true"
     oidc.config: |
       name: Keycloak
