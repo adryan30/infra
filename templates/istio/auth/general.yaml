@@ -29,3 +29,15 @@ spec:
               {{- end }}
               {{- end }}
               {{- end }}
+    {{- range .Values.platform.oauthHostRules }}
+    - to:
+        - operation:
+            hosts:
+              - {{ .host | quote }}
+            {{- with .notPaths }}
+            notPaths:
+              {{- range . }}
+              - {{ . | quote }}
+              {{- end }}
+            {{- end }}
+    {{- end }}

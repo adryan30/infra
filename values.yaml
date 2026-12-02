@@ -12,6 +12,12 @@ spec:
 platform:
   oauthHosts:
     - kiali.adryan.me
+  # Platform oauth hosts with path exemptions (e.g. webhooks / status badges).
+  oauthHostRules:
+    - host: argo.adryan.me
+      notPaths:
+        - /api/webhook
+        - /api/badge
 
 workloads:
   botato:

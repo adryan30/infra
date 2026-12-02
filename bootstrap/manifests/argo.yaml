@@ -21,6 +21,9 @@ configs:
         - profile
         - email
         - groups
+      allowedAudiences:
+        - argocd
+        - istio
   rbac:
     scopes: "[groups]"
     policy.csv: |

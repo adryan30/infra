@@ -31,7 +31,9 @@ spec:
           oidc-issuer-url: https://auth.adryan.me/realms/master
           cookie-secure: true
           cookie-samesite: lax
-          cookie-refresh: 1h
+          # Keep shorter than Keycloak's istio client token lifespan (30m / 1800s)
+          # so upstream Bearer ID tokens (e.g. Argo CD) stay unexpired across requests.
+          cookie-refresh: 15m
           cookie-expire: 4h
           skip-provider-button: true
           upstream: static://200
@@ -41,7 +43,7 @@ spec:
           pass-host-header: true
           set-xauthrequest: true
           pass-access-token: true
-          scope: "openid email"
+          scope: "openid profile email groups"
           standard-logging: true
           auth-logging: true
           request-logging: true
