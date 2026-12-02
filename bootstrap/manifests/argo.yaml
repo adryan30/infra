@@ -19,11 +19,12 @@ configs:
         - openid
         - profile
         - email
+        - groups
   rbac:
-    scopes: "[groups, email]"
+    scopes: "[groups]"
     policy.csv: |
-      g, adryan1990@gmail.com, role:admin
-      g, admin@adryan.me, role:admin
+      g, operators, role:admin
+      g, developers, role:readonly
   params:
     server.insecure: true
 
