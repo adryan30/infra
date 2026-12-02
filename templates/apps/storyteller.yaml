@@ -20,13 +20,24 @@ spec:
       chart: app-template
       helm:
         valuesObject:
+          # app-template defaults automountServiceAccountToken to false; without
+          # it, mount-watchdog's `kubectl` has no in-cluster config and fails
+          # against localhost:8080.
+          defaultPodOptions:
+            automountServiceAccountToken: true
           controllers:
             main:
-              strategy: RollingUpdate
+              # Both data (Longhorn RWO SQLite) and library (rclone CSI) are RWO:
+              # Recreate ensures the old pod releases its mounts before the
+              # replacement starts.
+              strategy: Recreate
               annotations:
                 reloader.stakater.com/auto: "true"
+              # Bind directly to the RBAC-scoped ServiceAccount created by the
+              # workloads/storyteller pack (app-template v5's serviceAccount.<id>
+              # block ignores `name:` and defaults to the release name).
               serviceAccount:
-                identifier: main
+                name: storyteller-mount-watchdog
               containers:
                 main:
                   image:
@@ -51,6 +62,9 @@ spec:
                 # FUSE handle -- a container restart alone can't fix this
                 # (the stale mount is bound at the pod sandbox, not per
                 # container), so this triggers a full pod recreation instead.
+                # Avoid `set -e`: if this container exits, kubelet retries
+                # NodePublishVolume on the already-mounted rclone FUSE path and
+                # gets stuck in FailedMount (2/3 Error -> 0 Service endpoints).
                 mount-watchdog:
                   image:
                     repository: alpine/k8s
@@ -59,13 +73,25 @@ spec:
                     - sh
                     - -c
                     - |
-                      set -eu
+                      set -u
+                      fails=0
                       while true; do
                         sleep 30
-                        if ! timeout 5 ls /mnt/library >/dev/null 2>&1; then
-                          echo "$(date -u +%FT%TZ) /mnt/library unhealthy, restarting deployment/storyteller"
-                          kubectl rollout restart deployment/storyteller -n books
-                          sleep 600
+                        if timeout 10 ls /mnt/library >/dev/null 2>&1; then
+                          fails=0
+                          continue
+                        fi
+                        fails=$((fails + 1))
+                        echo "$(date -u +%FT%TZ) /mnt/library check failed (${fails}/3)"
+                        if [ "$fails" -ge 3 ]; then
+                          echo "$(date -u +%FT%TZ) /mnt/library unhealthy for 3 consecutive checks, restarting deployment/storyteller"
+                          if kubectl rollout restart deployment/storyteller -n books; then
+                            fails=0
+                            sleep 600
+                          else
+                            echo "$(date -u +%FT%TZ) kubectl rollout restart failed; keeping watchdog alive"
+                            sleep 60
+                          fi
                         fi
                       done
                   resources:
@@ -75,8 +101,8 @@ spec:
                     limits:
                       memory: 64Mi
           serviceAccount:
-            main:
-              name: storyteller-mount-watchdog
+            storyteller:
+              enabled: false
           service:
             main:
               controller: main
