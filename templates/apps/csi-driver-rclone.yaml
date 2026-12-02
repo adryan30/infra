@@ -17,6 +17,14 @@ spec:
     helm:
       valuesObject:
         node:
+          # Default rclone node-plugin memory limit is 300Mi, shared by every
+          # rclone mount on the node. storyteller's library mount uses
+          # vfs-cache-mode=full + vfs-cache-max-size=5G, which can OOM-kill
+          # the 300Mi container and leave mounted pods with stale FUSE handles.
+          resources:
+            rclone:
+              limits:
+                memory: 1Gi
           metrics:
             enbled: true
             service:
