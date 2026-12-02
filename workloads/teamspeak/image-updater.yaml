@@ -1,0 +1,126 @@
+# Workload pack (ADR-0006): TeamSpeak 6 beta images ship with a ~3-month
+# built-in "No License" window and exit once that date passes. Setting
+# pullPolicy: Always on teamspeaksystems/teamspeak6-server:latest ensures
+# kubelet self-heals on crash/restart, and this nightly CronJob proactively
+# rolls deployment/teamspeak at 04:00 America/Bahia (07:00 UTC) whenever
+# Docker Hub's :latest digest changes — keeping voice users uninterrupted
+# when no new image exists and rolling onto new releases weeks before the
+# previous beta's license expires.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: teamspeak-image-updater
+  namespace: teamspeak
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: teamspeak-image-updater
+  namespace: teamspeak
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames:
+      - teamspeak
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: teamspeak-image-updater
+  namespace: teamspeak
+subjects:
+  - kind: ServiceAccount
+    name: teamspeak-image-updater
+    namespace: teamspeak
+roleRef:
+  kind: Role
+  name: teamspeak-image-updater
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: teamspeak-image-updater
+  namespace: teamspeak
+  labels:
+    app.kubernetes.io/name: teamspeak
+    app.kubernetes.io/component: cron
+    app.kubernetes.io/part-of: teamspeak
+spec:
+  # 07:00 UTC = 04:00 America/Bahia (off-peak).
+  schedule: "0 7 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 120
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: teamspeak
+            app.kubernetes.io/component: cron
+            sidecar.istio.io/inject: "false"
+          annotations:
+            sidecar.istio.io/inject: "false"
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: teamspeak-image-updater
+          containers:
+            - name: updater
+              # Pin to the cluster's exact server version (v1.33.5+k3s1);
+              # alpine/k8s bundles kubectl, curl, and jq.
+              image: alpine/k8s:1.33.5
+              imagePullPolicy: IfNotPresent
+              command:
+                - sh
+                - -eu
+                - -c
+                - |
+                  REPO="teamspeaksystems/teamspeak6-server"
+                  NS="teamspeak"
+
+                  REMOTE_DIGESTS=$(curl --connect-timeout 10 --max-time 30 -fsSL \
+                    "https://hub.docker.com/v2/repositories/${REPO}/tags/latest" \
+                    | jq -r '[.digest, (.images[]?.digest // empty)] | map(select(. != null and . != "")) | unique | .[]')
+                  if [ -z "$REMOTE_DIGESTS" ]; then
+                    echo "Failed to fetch latest digest from Docker Hub" >&2
+                    exit 1
+                  fi
+
+                  IMAGE_ID=$(kubectl -n "$NS" get pods \
+                    -l app.kubernetes.io/name=teamspeak,app.kubernetes.io/controller=main \
+                    -o json \
+                    | jq -r '([.items[] | select(.metadata.deletionTimestamp == null)][0].status.containerStatuses // [])[] | select(.name == "main") | .imageID // empty')
+                  if [ -z "$IMAGE_ID" ]; then
+                    echo "No active teamspeak pod found; skipping"
+                    exit 0
+                  fi
+
+                  RUNNING_DIGEST="${IMAGE_ID##*@}"
+                  case "$RUNNING_DIGEST" in
+                    sha256:*) ;;
+                    *)
+                      echo "No resolved image digest on active teamspeak pod (imageID=${IMAGE_ID}); skipping"
+                      exit 0
+                      ;;
+                  esac
+
+                  if printf '%s\n' "$REMOTE_DIGESTS" | grep -Fxq "$RUNNING_DIGEST"; then
+                    echo "teamspeak already running latest (${RUNNING_DIGEST})"
+                    exit 0
+                  fi
+
+                  LATEST_DIGEST=$(printf '%s\n' "$REMOTE_DIGESTS" | head -n 1)
+                  echo "New ${REPO}:latest available (running=${RUNNING_DIGEST}, latest=${LATEST_DIGEST}); restarting deployment/teamspeak"
+                  kubectl -n "$NS" rollout restart deployment/teamspeak
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi

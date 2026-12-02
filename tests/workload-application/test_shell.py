@@ -85,10 +85,14 @@ def test_platform_with_ssa_reloader() -> None:
 
 
 def test_teamspeak_loadbalancer_udp_and_recreate() -> None:
-    """Voice is UDP LoadBalancer; Recreate keeps RWO SQLite on one pod; no mesh sidecar."""
+    """Voice is UDP LoadBalancer; Recreate keeps RWO SQLite on one pod; no mesh sidecar; floats on latest with Always pullPolicy + updater pack."""
     apps = applications(render())
     assert "teamspeak" in apps, "teamspeak should render when enabled is true"
-    values = apps["teamspeak"]["spec"]["source"]["helm"]["valuesObject"]
+    sources = apps["teamspeak"]["spec"]["sources"]
+    chart_source = next(s for s in sources if s.get("chart") == "app-template")
+    pack_paths = [s.get("path") for s in sources if s.get("path")]
+    assert "workloads/teamspeak" in pack_paths
+    values = chart_source["helm"]["valuesObject"]
     assert values["controllers"]["main"]["strategy"] == "Recreate"
     assert values["controllers"]["main"]["pod"]["labels"]["sidecar.istio.io/inject"] == "false"
     assert values["controllers"]["main"]["pod"]["nodeSelector"]["kubernetes.io/hostname"] == "shardblade-001"
@@ -100,7 +104,8 @@ def test_teamspeak_loadbalancer_udp_and_recreate() -> None:
     assert svc["ports"]["filetransfer"]["protocol"] == "TCP"
     image = values["controllers"]["main"]["containers"]["main"]["image"]
     assert image["repository"] == "teamspeaksystems/teamspeak6-server"
-    assert image["tag"] != "latest"
+    assert image["tag"] == "latest"
+    assert image["pullPolicy"] == "Always"
     persistence = values["persistence"]["data"]
     assert persistence["type"] == "persistentVolumeClaim"
     assert persistence["accessMode"] == "ReadWriteOnce"
