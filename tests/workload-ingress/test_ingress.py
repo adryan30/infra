@@ -97,6 +97,21 @@ def test_oauth_hosts_track_enablement() -> None:
     assert "kiali.adryan.me" in flipped
 
 
+def oauth_host_rules(docs: list[dict]) -> list[dict]:
+    for d in docs:
+        if d.get("kind") == "AuthorizationPolicy" and d.get("metadata", {}).get("name") == "oauth2-general":
+            return [r["to"][0]["operation"] for r in d["spec"]["rules"][1:]]
+    raise AssertionError("oauth2-general AuthorizationPolicy missing from render")
+
+
+def test_platform_oauth_host_rules_exempt_paths() -> None:
+    """Platform oauthHostRules (e.g. Argo CD) render dedicated rules with notPaths."""
+    rules = oauth_host_rules(render())
+    argo_rule = next((r for r in rules if "argo.adryan.me" in r.get("hosts", [])), None)
+    assert argo_rule is not None, "argo.adryan.me rule missing from oauth2-general"
+    assert set(argo_rule.get("notPaths", [])) == {"/api/webhook", "/api/badge"}
+
+
 def test_platform_ingress_outside_registry_still_renders() -> None:
     """Bootstrap Argo and oauth-callback VirtualServices stay outside the registry."""
     vss = virtual_services(render("--set", "workloads.monitoring.enabled=false"))
@@ -115,6 +130,7 @@ def main() -> int:
         test_single_host_workload_renders_from_registry,
         test_disabled_workload_omits_ingress_virtual_services,
         test_oauth_hosts_track_enablement,
+        test_platform_oauth_host_rules_exempt_paths,
         test_platform_ingress_outside_registry_still_renders,
     ]
     failed = 0

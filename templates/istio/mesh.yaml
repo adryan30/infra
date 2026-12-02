@@ -58,6 +58,8 @@ spec:
               envoyExtAuthzHttp:
                 service: oauth2-proxy.keycloak.svc.cluster.local
                 port: 4180
+                headersToDownstreamOnAllow:
+                  - set-cookie
                 headersToDownstreamOnDeny:
                   - content-type
                   - set-cookie
@@ -81,10 +83,6 @@ spec:
                   - "x-forwarded-for"
                   - "accept"
                   - "x-auth-request-redirect"
-                includeHeadersInResponse:
-                  - "authorization"
-                  - "set-cookie"
-                  - "x-auth-user"
           defaultConfig:
             terminationDrainDuration: 310s
 
