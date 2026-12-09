@@ -17,7 +17,7 @@ spec:
   # releases proactively before the license lapses).
   sources:
     - repoURL: https://bjw-s-labs.github.io/helm-charts
-      targetRevision: 5.1.0
+      targetRevision: 5.4.0
       chart: app-template
       helm:
         valuesObject:
