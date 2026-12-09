@@ -194,6 +194,7 @@ def test_t3code_recreate_rwo_and_rootless() -> None:
     values = app["spec"]["source"]["helm"]["valuesObject"]
     ctrl = values["controllers"]["main"]
     assert ctrl["strategy"] == "Recreate"
+    assert ctrl["pod"]["hostname"] == "shardblade"
     main = ctrl["containers"]["main"]
     assert main["image"]["repository"] == "ghcr.io/dizys/t3code-docker"
     assert main["env"]["T3_SINGLE_PORT"] == "8080"
