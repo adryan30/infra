@@ -48,6 +48,11 @@ spec:
         login: true
         passwordSecret:
           name: sphere-securo
+      - name: fluxer
+        createdb: false
+        login: true
+        passwordSecret:
+          name: sphere-fluxer
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
@@ -154,3 +159,14 @@ spec:
   extensions:
     - name: vector
       ensure: present
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: fluxer-db
+  namespace: storage
+spec:
+  name: fluxer
+  owner: fluxer
+  cluster:
+    name: sphere

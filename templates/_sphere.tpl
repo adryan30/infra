@@ -20,6 +20,10 @@ Optional:
                        char (e.g. Python configparser-based Alembic env.py) —
                        cnpg-passgen's symbolCharacters percent-encode into a
                        literal "%" that such a consumer can't parse.
+  refreshInterval   — ESO ExternalSecret refreshInterval (default: "24h").
+                       Use "0" to generate once for Workloads whose chart has
+                       no Reloader annotation hook or where daily credential
+                       rotation would disrupt live sessions.
 */}}
 
 {{- define "sphere.rolePassword" -}}
@@ -34,6 +38,7 @@ Optional:
 {{- $includeIdentity := true -}}
 {{- if hasKey . "includeIdentity" -}}{{- $includeIdentity = .includeIdentity -}}{{- end -}}
 {{- $generatorRef := default "cnpg-passgen" .generatorRef -}}
+{{- $refreshInterval := default "24h" .refreshInterval -}}
 {{- $secretName := printf "sphere-%s" $role -}}
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -41,7 +46,7 @@ metadata:
   name: {{ $role }}-user
   namespace: storage
 spec:
-  refreshInterval: "24h"
+  refreshInterval: {{ $refreshInterval | quote }}
   target:
     name: {{ $secretName }}
 {{- if .creationPolicy }}
