@@ -65,6 +65,15 @@ workloads:
   devices:
     enabled: true
     ingress: []
+  fluxer:
+    enabled: true
+    ingress:
+      - name: fluxer
+        host: fluxer.adryan.me
+        oauth: false
+        backend:
+          host: fluxer.fluxer.svc.cluster.local
+          port: 8080
   home-assistant:
     enabled: true
     ingress:
@@ -212,7 +221,9 @@ workloads:
           host: shardblade.shardblade.svc.cluster.local
           port: 8080
   stoat:
-    enabled: true
+    # Disabled in favor of Fluxer (Terceira Guilda), also freeing hostNetwork
+    # TCP 7881 on shardblade-001 for Fluxer's bundled LiveKit (#137).
+    enabled: false
     # Path-based routing across multiple backend Services (api/events/autumn/
     # january/gifbox/livekit/voice-ingress/web) — the generic single-backend
     # VirtualService helper can't express this. See

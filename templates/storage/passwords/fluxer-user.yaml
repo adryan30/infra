@@ -1,0 +1,9 @@
+{{- /*
+Generate once (refreshInterval: "0"): the upstream fluxer Helm chart exposes
+no StatefulSet metadata.annotations hook for Stakater Reloader, and rotating
+Postgres credentials daily would either break DB auth silently or kick active
+voice/chat sessions on a daily restart. Use cnpg-passgen-urlsafe so the URI
+contains no percent-encoded characters across Fluxer's Node/Rust/Erlang
+PostgreSQL clients.
+*/}}
+{{- include "sphere.rolePassword" (dict "role" "fluxer" "generatorRef" "cnpg-passgen-urlsafe" "refreshInterval" "0") }}

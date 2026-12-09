@@ -1,0 +1,73 @@
+{{- if eq (include "workload.enabled" (dict "root" . "name" "fluxer")) "true" }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fluxer
+  namespace: argocd
+  finalizers:
+    {{- include "workload.finalizers" . | nindent 4 }}
+  labels:
+    name: fluxer
+spec:
+  project: default
+  source:
+    repoURL: oci://ghcr.io/fluxerapp/charts/fluxer
+    targetRevision: 2026.1209.24640
+    path: .
+    helm:
+      valuesObject:
+        domain: fluxer.adryan.me
+        edge:
+          mode: proxy
+        ingress:
+          enabled: false
+        config:
+          FLUXER_APP_PRODUCT_NAME: "Terceira Guilda"
+          FLUXER_PASSKEY_RP_NAME: "Terceira Guilda"
+          FLUXER_UPDATE_CHECK: "true"
+          FLUXER_UPGRADE_COMMAND: "Update targetRevision in adryan30/infra templates/apps/fluxer.yaml to {version}"
+        postgres:
+          externalSecret: fluxer-db
+          externalSecretKey: uri
+        voice:
+          mode: bundled
+          expose: hostPort
+          # Pinned to shardblade-001 (144.22.177.60, grey-cloud *.adryan.me
+          # origin) matching teamspeak and previously stoat-livekit, so voice
+          # clients connect directly to TCP 7881 / UDP 7882 without relying on
+          # STUN discovery.
+          publicIP: "144.22.177.60"
+        nodeSelector:
+          kubernetes.io/hostname: shardblade-001
+        persistence:
+          size: 20Gi
+        # Bundled PostgreSQL is bypassed via Sphere (postgres.externalSecret),
+        # lowering in-pod baseline memory while keeping the chart's 3Gi limit
+        # for voice, search, and media handling. CPU request starts conservative
+        # per ADR-0008 (revisit from Prometheus p95 after live usage); CPU limit
+        # is left unset so Fluxer sizes its worker/gateway threads from node CPUs.
+        resources:
+          requests:
+            cpu: 50m
+            memory: 512Mi
+          limits:
+            memory: 3Gi
+        podAnnotations:
+          # Let external WebRTC ICE/TCP traffic on hostPort 7881 reach LiveKit
+          # directly without Istio sidecar inbound interception (UDP 7882 is
+          # never intercepted by Istio iptables).
+          traffic.sidecar.istio.io/excludeInboundPorts: "7881"
+          sidecar.istio.io/proxyCPU: 10m
+          sidecar.istio.io/proxyMemory: 128Mi
+
+  destination:
+    server: {{ include "workload.destinationServer" . }}
+    namespace: fluxer
+
+  info:
+    - name: "Homepage:"
+      value: "https://fluxer.adryan.me"
+
+  {{- include "workload.syncPolicy" (dict "profile" "workload") | nindent 2 }}
+  revisionHistoryLimit: {{ include "workload.revisionHistoryLimit" . }}
+{{- end }}
