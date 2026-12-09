@@ -22,6 +22,9 @@ spec:
             # and T3 Code's SQLite state DB requires a single writer.
             strategy: Recreate
             pod:
+              # Stable hostname so T3 Code's environment label stays "shardblade"
+              # instead of the ephemeral ReplicaSet pod name across recreates.
+              hostname: shardblade
               terminationGracePeriodSeconds: 45
               securityContext:
                 fsGroup: 1000
