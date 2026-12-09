@@ -251,6 +251,20 @@ workloads:
         backend:
           host: suwayomi.books.svc.cluster.local
           port: 4567
+  t3code:
+    enabled: true
+    ingress:
+      - name: t3code
+        host: t3.adryan.me
+        # oauth: false — Istio's oauth2-proxy ext_authz requires browser OIDC
+        # cookies and overwrites the upstream Authorization header
+        # (templates/istio/mesh.yaml), which breaks T3 Code's Bearer-token auth
+        # for desktop, mobile, and linked-environment clients. T3 Code enforces
+        # its own pairing/session auth on / and setup-key auth on /__setup.
+        oauth: false
+        backend:
+          host: t3code.t3code.svc.cluster.local
+          port: 8080
   tailscale:
     enabled: true
     ingress: []

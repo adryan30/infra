@@ -185,6 +185,29 @@ def test_netbird_operator_shares_netbird_workload_gate() -> None:
     assert "netbird-operator" not in disabled, "operator Application must drop with the control plane"
 
 
+def test_t3code_recreate_rwo_and_rootless() -> None:
+    """t3code uses Recreate for RWO PVCs/SQLite, single-port router on 8080, and rootless main container."""
+    apps = applications(render())
+    assert "t3code" in apps, "t3code Application missing from render"
+    app = apps["t3code"]
+    assert app["spec"]["destination"]["namespace"] == "t3code"
+    values = app["spec"]["source"]["helm"]["valuesObject"]
+    ctrl = values["controllers"]["main"]
+    assert ctrl["strategy"] == "Recreate"
+    main = ctrl["containers"]["main"]
+    assert main["image"]["repository"] == "ghcr.io/dizys/t3code-docker"
+    assert main["env"]["T3_SINGLE_PORT"] == "8080"
+    assert main["env"]["T3_PUBLIC_URL"] == "https://t3.adryan.me"
+    assert main["securityContext"]["runAsNonRoot"] is True
+    assert main["securityContext"]["runAsUser"] == 1000
+    assert values["persistence"]["home"]["accessMode"] == "ReadWriteOnce"
+    assert values["persistence"]["workspace"]["accessMode"] == "ReadWriteOnce"
+    assert values["persistence"]["shm"]["medium"] == "Memory"
+
+    disabled = applications(render("--set", "workloads.t3code.enabled=false"))
+    assert "t3code" not in disabled, "registry enabled=false must omit t3code"
+
+
 def main() -> int:
     tests = [
         test_workload_profile_storyteller,
@@ -197,6 +220,7 @@ def main() -> int:
         test_missing_registry_key_fails_render,
         test_registry_override_controls_application_presence,
         test_netbird_operator_shares_netbird_workload_gate,
+        test_t3code_recreate_rwo_and_rootless,
     ]
     failed = 0
     for test in tests:
