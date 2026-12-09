@@ -75,6 +75,15 @@ spec:
                       cluster: default
                       namespace: openclaw
                       app: openclaw
+                - T3 Code:
+                    href: https://t3.adryan.me
+                    description: Remote coding agent control plane
+                    siteMonitor: https://t3.adryan.me/.well-known/t3/environment
+                    widget:
+                      type: kubernetes
+                      cluster: default
+                      namespace: t3code
+                      app: t3code
                 - Comet:
                     href: https://comet.adryan.me
                     description: Stremio torrent/debrid add-on

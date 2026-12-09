@@ -56,6 +56,16 @@
       "matchStringsStrategy": "recursive",
       "depNameTemplate": "https://github.com/elie222/inbox-zero",
       "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "description": "T3 Code Docker image Pin inside valuesObject (Helm template)",
+      "managerFilePatterns": ["/^templates\\/apps\\/t3code\\.yaml$/"],
+      "matchStrings": [
+        "repository:\\s+ghcr\\.io/dizys/t3code-docker\\s+tag:\\s+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+      ],
+      "depNameTemplate": "ghcr.io/dizys/t3code-docker",
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [

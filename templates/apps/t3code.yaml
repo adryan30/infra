@@ -1,0 +1,185 @@
+{{- if eq (include "workload.enabled" (dict "root" . "name" "t3code")) "true" }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: t3code
+  namespace: argocd
+  finalizers:
+    {{- include "workload.finalizers" . | nindent 4 }}
+  labels:
+    name: t3code
+spec:
+  project: default
+  source:
+    repoURL: https://bjw-s-labs.github.io/helm-charts
+    targetRevision: 5.1.0
+    chart: app-template
+    helm:
+      valuesObject:
+        controllers:
+          main:
+            # Recreate: RWO PVCs cannot multi-attach across Shardblade nodes,
+            # and T3 Code's SQLite state DB requires a single writer.
+            strategy: Recreate
+            pod:
+              terminationGracePeriodSeconds: 45
+              securityContext:
+                fsGroup: 1000
+                fsGroupChangePolicy: OnRootMismatch
+                seccompProfile:
+                  type: RuntimeDefault
+            initContainers:
+              # Fresh Longhorn ext4 volumes mount owned by root:1000 (2775 via
+              # fsGroup). OpenSSH, git, and agent tools expect $HOME and
+              # /workspace owned by uid 1000 (0755); fix once on first boot so
+              # the main container never needs root.
+              init-permissions:
+                image:
+                  repository: busybox
+                  tag: "1.37"
+                command:
+                  - sh
+                  - -c
+                  - |
+                    for d in /home/t3 /workspace; do
+                      if [ "$(stat -c %u "$d")" != "1000" ]; then
+                        chown 1000:1000 "$d"
+                        chmod 0755 "$d"
+                      fi
+                    done
+                securityContext:
+                  runAsUser: 0
+                  runAsGroup: 0
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop:
+                      - ALL
+                    add:
+                      - CHOWN
+                      - FOWNER
+            containers:
+              main:
+                image:
+                  repository: ghcr.io/dizys/t3code-docker
+                  tag: "0.28.16"
+                  pullPolicy: IfNotPresent
+                env:
+                  TZ: America/Bahia
+                  PUID: "1000"
+                  PGID: "1000"
+                  # Single-port router serves T3 Code at / and the setup UI at
+                  # /__setup behind one Istio VirtualService.
+                  T3_SINGLE_PORT: "8080"
+                  T3_TRUST_PROXY_HEADERS: "1"
+                  T3_PUBLIC_URL: "https://t3.adryan.me"
+                  # Installs Claude Code, Codex, OpenCode, and default mise
+                  # toolchains onto /home/t3 in the background on first start;
+                  # Antigravity and other agents are one-click in /__setup.
+                  T3_PREINSTALL: "default"
+                  T3_ALLOW_SUDO: "0"
+                  # Container isolation is the boundary; unprivileged user
+                  # namespaces for Chrome's inner sandbox are blocked in k8s.
+                  T3CODE_SERVER_BROWSER_SANDBOX: "0"
+                probes:
+                  startup:
+                    enabled: true
+                    custom: true
+                    spec:
+                      httpGet:
+                        path: /.well-known/t3/environment
+                        port: 8080
+                      periodSeconds: 5
+                      timeoutSeconds: 5
+                      failureThreshold: 30
+                  liveness:
+                    enabled: true
+                    custom: true
+                    spec:
+                      exec:
+                        command:
+                          - /usr/local/bin/node
+                          - /opt/t3-router/healthcheck.mjs
+                      periodSeconds: 30
+                      timeoutSeconds: 10
+                      failureThreshold: 3
+                  readiness:
+                    enabled: true
+                    custom: true
+                    spec:
+                      exec:
+                        command:
+                          - /usr/local/bin/node
+                          - /opt/t3-router/healthcheck.mjs
+                      periodSeconds: 15
+                      timeoutSeconds: 5
+                      failureThreshold: 3
+                resources:
+                  requests:
+                    # 1m, matching this repo's standard app-Workload
+                    # convention (ADR 0008). Revisit with Prometheus p95 once
+                    # active agent sessions have accumulated history.
+                    cpu: 1m
+                    memory: 512Mi
+                  limits:
+                    cpu: "2"
+                    memory: 4Gi
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 1000
+                  runAsGroup: 1000
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                      - ALL
+        service:
+          main:
+            controller: main
+            ports:
+              http:
+                port: 8080
+        persistence:
+          home:
+            enabled: true
+            type: persistentVolumeClaim
+            accessMode: ReadWriteOnce
+            size: 15Gi
+            advancedMounts:
+              main:
+                init-permissions:
+                  - path: /home/t3
+                main:
+                  - path: /home/t3
+          workspace:
+            enabled: true
+            type: persistentVolumeClaim
+            accessMode: ReadWriteOnce
+            size: 20Gi
+            advancedMounts:
+              main:
+                init-permissions:
+                  - path: /workspace
+                main:
+                  - path: /workspace
+          shm:
+            type: emptyDir
+            medium: Memory
+            sizeLimit: 1Gi
+            advancedMounts:
+              main:
+                main:
+                  - path: /dev/shm
+
+  destination:
+    server: {{ include "workload.destinationServer" . }}
+    namespace: t3code
+
+  info:
+    - name: "Homepage:"
+      value: "https://t3.adryan.me"
+    - name: "Setup:"
+      value: "https://t3.adryan.me/__setup"
+
+  {{- include "workload.syncPolicy" (dict "profile" "workload") | nindent 2 }}
+  revisionHistoryLimit: {{ include "workload.revisionHistoryLimit" . }}
+{{- end }}

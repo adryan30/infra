@@ -124,6 +124,22 @@ def test_platform_ingress_outside_registry_still_renders() -> None:
     assert "prometheus" not in vss
 
 
+def test_t3code_ingress_routes_without_oauth() -> None:
+    """t3code exposes t3.adryan.me on port 8080 without oauth2-proxy (Bearer auth conflict)."""
+    docs = render()
+    vss = virtual_services(docs)
+    assert "t3code" in vss
+    assert vss["t3code"]["spec"]["hosts"] == ["t3.adryan.me"]
+    assert vss["t3code"]["spec"]["http"][0]["route"][0]["destination"] == {
+        "host": "t3code.t3code.svc.cluster.local",
+        "port": {"number": 8080},
+    }
+    assert "t3.adryan.me" not in oauth_hosts(docs)
+
+    disabled = virtual_services(render("--set", "workloads.t3code.enabled=false"))
+    assert "t3code" not in disabled
+
+
 def main() -> int:
     tests = [
         test_multi_host_workload_renders_ingress_virtual_services,
@@ -132,6 +148,7 @@ def main() -> int:
         test_oauth_hosts_track_enablement,
         test_platform_oauth_host_rules_exempt_paths,
         test_platform_ingress_outside_registry_still_renders,
+        test_t3code_ingress_routes_without_oauth,
     ]
     failed = 0
     for test in tests:
