@@ -1,0 +1,25 @@
+# Shardblade Second Brain Index
+
+> Content-oriented catalog of every compiled page in `wiki/`. **Read this first** before grepping or scanning the repo. See `WIKI_SCHEMA.md` for ingest, query, and lint rules. *(Public repo — never place secrets or private data in `raw/` or `wiki/`.)*
+
+## Entities
+
+- [[shardblade-cluster]] — OCI k3s cluster (`shardblade-001/002`), single public repo layout (`bootstrap/` + root App-of-apps), Argo CD Sync, Sphere Postgres, and Longhorn.
+- [[vault-and-eso]] — HashiCorp Vault (`https://vault.adryan.me`) + ESO Kubernetes auth (`eso` / `eso-kv-read`), operator OIDC login, no port-forward.
+- [[netbird-control-plane]] — Self-hosted NetBird control plane (`netbirdio/helms` + Keycloak OIDC, relay-only TCP/443) paired with `adryan30/homelab`'s exit-node home peer.
+- [[inbox-zero-workload]] — `inbox.adryan.me` Workload using app-native Google OAuth + `AUTH_ALLOWED_EMAILS` (no mesh oauth2-proxy), Sphere Postgres, and Workload-local Redis.
+
+## Concepts
+
+- [[workload-architecture]] — Hybrid Application shell helpers (ADR-0002), fail-closed enablement registry & companion gating (ADR-0003), and multi-source Workload packs under `workloads/<name>/` (ADR-0006).
+- [[pins-and-sizing-policy]] — Renovate Pin bumps vs Argo Sync vs Floats (ADR-0004) and Prometheus p95 CPU request sizing (1.3–1.5× standard, ≥2× auth/storage-critical; ADR-0008).
+
+## Sources
+
+- [[source-vault-auto-unseal]] — Distilled research from `docs/research/vault-auto-unseal.md` (Shamir reseal behavior, OSS auto-unseal backends including `ocikms`, recovery keys).
+- [[source-rclone-drive-csi]] — Distilled research from `docs/research/rclone-drive-csi-mount.md` (`veloxpack/csi-driver-rclone` Go-embedded CSI driver vs Longhorn CronJob alternative).
+- [[source-bjw-s-app-template]] — Distilled research from `docs/research/bjw-s-app-template.md` (`bjw-s-labs` `app-template` channels and usage for generic Workloads).
+
+## Syntheses
+
+_No query syntheses filed yet. File durable cross-cutting analyses under `wiki/syntheses/` and register them here._

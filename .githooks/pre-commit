@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Git pre-commit hook for the Karpathy LLM Wiki second brain.
+# Activate on a fresh clone with: git config core.hooksPath .githooks
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+# 1. Enforce raw/ immutability (adding new raw files is allowed; modifying/deleting tracked raw files is blocked).
+if [[ "${ALLOW_RAW_EDIT:-0}" != "1" ]]; then
+  BAD_RAW="$(git diff --cached --name-status -- raw/ | awk '$1 !~ /^A/ && $2 != "raw/README.md" && $2 != "raw/assets/.gitkeep" {print $0}' || true)"
+  if [[ -n "$BAD_RAW" ]]; then
+    echo "pre-commit: blocked modification/deletion of immutable raw/ source(s):" >&2
+    printf '  %s\n' "$BAD_RAW" >&2
+    echo "Per WIKI_SCHEMA.md, raw/ is append-only ground truth. Set ALLOW_RAW_EDIT=1 to override intentionally." >&2
+    exit 1
+  fi
+fi
+
+# 2. Run deterministic wiki linter (frontmatter, wikilinks, index.md coverage).
+if [[ -f "$REPO_ROOT/scripts/wiki-lint.py" ]]; then
+  python3 "$REPO_ROOT/scripts/wiki-lint.py" --strict
+fi

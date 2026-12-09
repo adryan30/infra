@@ -9,3 +9,6 @@ bootstrap/kms/*.tfvars
 bootstrap/kms/.terraform/
 
 .DS_Store
+.claude/settings.local.json
+__pycache__/
+*.pyc

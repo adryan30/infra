@@ -12,6 +12,13 @@ bootstrap/kms/.terraform/
 bootstrap/
 docs/
 tests/
+raw/
+wiki/
+scripts/
+.claude/
+.githooks/
 README.md
 AGENTS.md
+CLAUDE.md
 CONTEXT.md
+WIKI_SCHEMA.md
