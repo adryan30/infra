@@ -77,7 +77,7 @@ spec:
                 main:
                   image:
                     repository: ghcr.io/dizys/t3code-docker
-                    tag: "0.28.16"
+                    tag: "0.28.19"
                     pullPolicy: IfNotPresent
                   env:
                     TZ: America/Bahia
