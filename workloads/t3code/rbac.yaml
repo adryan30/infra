@@ -1,0 +1,22 @@
+# Part of the t3code Workload pack (ADR-0006), synced as a second source of the
+# t3code Application. Grants agents running inside the headless T3 Code server
+# in-cluster kubectl access via a dedicated ServiceAccount bound to
+# cluster-admin (same multi-source RBAC shape as workloads/storyteller/).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: t3code-kubectl
+  namespace: t3code
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: t3code-kubectl
+subjects:
+  - kind: ServiceAccount
+    name: t3code-kubectl
+    namespace: t3code
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
