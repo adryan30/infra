@@ -18,6 +18,9 @@ spec:
     helm:
       valuesObject:
         global:
+          # registry.istio.io/release returns 403 after Istio's GCP decommission;
+          # 1.30.5 chart still defaults to it.
+          hub: docker.io/istio
           platform: k3s
 
   destination:
