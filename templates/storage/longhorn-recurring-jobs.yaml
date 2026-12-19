@@ -1,0 +1,13 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: daily-snapshot
+  namespace: longhorn
+spec:
+  name: daily-snapshot
+  task: snapshot
+  cron: "0 3 * * *"
+  retain: 3
+  concurrency: 2
+  groups:
+    - default
