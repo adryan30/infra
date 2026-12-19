@@ -22,6 +22,12 @@ spec:
           - --kubelet-preferred-address-types=ExternalIP
           - --kubelet-use-node-status-port
           - --metric-resolution=15s
+        # Chart default cpu request is 100m; live p95 is 3.3m (>4x margin,
+        # reclaims 85m on shardblade-001). Helm merges this and keeps
+        # requests.memory: 200Mi.
+        resources:
+          requests:
+            cpu: 15m
 
   destination:
     server: {{ include "workload.destinationServer" . }}
