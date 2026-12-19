@@ -186,14 +186,21 @@ def test_netbird_operator_shares_netbird_workload_gate() -> None:
 
 
 def test_t3code_recreate_rwo_and_rootless() -> None:
-    """t3code uses Recreate for RWO PVCs/SQLite, single-port router on 8080, and rootless main container."""
+    """t3code uses Recreate for RWO PVCs/SQLite, single-port router on 8080, rootless main container, and kubectl RBAC pack."""
     apps = applications(render())
     assert "t3code" in apps, "t3code Application missing from render"
     app = apps["t3code"]
     assert app["spec"]["destination"]["namespace"] == "t3code"
-    values = app["spec"]["source"]["helm"]["valuesObject"]
+    sources = app["spec"]["sources"]
+    chart_source = next(s for s in sources if s.get("chart") == "app-template")
+    pack_paths = [s.get("path") for s in sources if s.get("path")]
+    assert "workloads/t3code" in pack_paths
+    values = chart_source["helm"]["valuesObject"]
+    assert values["defaultPodOptions"]["automountServiceAccountToken"] is True
+    assert values["serviceAccount"]["t3code"]["enabled"] is False
     ctrl = values["controllers"]["main"]
     assert ctrl["strategy"] == "Recreate"
+    assert ctrl["serviceAccount"]["name"] == "t3code-kubectl"
     assert ctrl["pod"]["hostname"] == "shardblade"
     main = ctrl["containers"]["main"]
     assert main["image"]["repository"] == "ghcr.io/dizys/t3code-docker"
