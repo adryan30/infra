@@ -105,11 +105,15 @@ def test_disable_enabled_workload_drops_mounts() -> None:
 
 def test_reenable_restores_mounts() -> None:
     """Re-enabling a Workload restores its mounts."""
-    docs = render("--set", "workloads.zurg.enabled=true")
-    pvs = persistent_volumes(docs)
-    pvcs = persistent_volume_claims(docs)
-    assert "zurg" in pvs
-    assert "zurg" in pvcs
+    disabled = render("--set", "workloads.storyteller-beta.enabled=false")
+    assert "pv-storyteller-beta-library" not in persistent_volumes(disabled)
+    assert "pvc-storyteller-beta-library" not in persistent_volume_claims(disabled)
+
+    reenabled = render("--set", "workloads.storyteller-beta.enabled=true")
+    pvs = persistent_volumes(reenabled)
+    pvcs = persistent_volume_claims(reenabled)
+    assert "pv-storyteller-beta-library" in pvs
+    assert "pvc-storyteller-beta-library" in pvcs
 
     enabled = render()
     assert "pv-storyteller-library" in persistent_volumes(enabled)
@@ -133,12 +137,13 @@ def test_disabled_workload_omits_consumer_sphere_credentials() -> None:
 
 def test_reenable_restores_consumer_sphere_credentials() -> None:
     """Re-enabling restores consumer-side Sphere credential projections."""
-    docs = render("--set", "workloads.streaming.enabled=true")
-    secrets = external_secrets(docs)
-    assert "riven-db-credentials" in secrets
-    assert "zilean-db-credentials" in secrets
+    default_secrets = external_secrets(render())
+    assert "inbox-zero-db" not in default_secrets
+    assert "sphere-keycloak" in default_secrets
 
-    assert "sphere-keycloak" in external_secrets(render())
+    docs = render("--set", "workloads.inbox-zero.enabled=true")
+    secrets = external_secrets(docs)
+    assert "inbox-zero-db" in secrets
 
 
 def test_sphere_owned_material_survives_workload_disablement() -> None:
@@ -248,9 +253,16 @@ def test_sphere_password_uri_fields_use_urlquery() -> None:
     docs = render()
     uri_keys = ("uri", "jdbc-uri", "fqdn-jdbc-uri")
     offenders: list[str] = []
+    checked = 0
     for name, es in external_secrets(docs).items():
-        if not name.endswith("-user") or es.get("metadata", {}).get("namespace") != "storage":
+        target_name = es.get("spec", {}).get("target", {}).get("name", "")
+        if (
+            not name.endswith("-user")
+            or es.get("metadata", {}).get("namespace") != "storage"
+            or not target_name.startswith("sphere-")
+        ):
             continue
+        checked += 1
         data = (es.get("spec", {}).get("target", {}).get("template", {}) or {}).get("data", {}) or {}
         for key in uri_keys:
             value = data.get(key, "")
@@ -262,6 +274,7 @@ def test_sphere_password_uri_fields_use_urlquery() -> None:
                 offenders.append(f"{name}.fqdn-uri (ado.net must not urlquery)")
         elif fqdn and "urlquery" not in fqdn:
             offenders.append(f"{name}.fqdn-uri")
+    assert checked > 0, "no Sphere password ExternalSecrets found"
     assert not offenders, "Sphere URI password templates missing urlquery: " + ", ".join(offenders)
 
 

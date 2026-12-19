@@ -163,8 +163,8 @@ def test_registry_override_controls_application_presence() -> None:
     disabled = applications(render("--set", "workloads.storyteller.enabled=false"))
     assert "storyteller" not in disabled, "registry enabled=false must omit the Application"
 
-    enabled = applications(render("--set", "workloads.streaming.enabled=true"))
-    assert "streaming" in enabled, "registry enabled=true must render the Application"
+    enabled = applications(render("--set", "workloads.inbox-zero.enabled=true"))
+    assert "inbox-zero" in enabled, "registry enabled=true must render the Application"
 
 
 def test_netbird_operator_shares_netbird_workload_gate() -> None:

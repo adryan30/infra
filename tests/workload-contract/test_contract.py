@@ -50,19 +50,17 @@ def test_scale_to_zero_is_not_disablement() -> None:
     assert "minecraft" not in disabled, "only registry enabled=false omits the Application"
 
 
-def test_streaming_tor_gates_on_registry_not_comment_out() -> None:
-    """Workload-scoped Tor in streaming gates on the registry, not comment-out."""
-    disabled = tor_crs(render("--set", "workloads.streaming.enabled=false"))
-    assert ("streaming", "tor") not in disabled, "registry enabled=false must omit streaming Tor"
-
-    enabled = tor_crs(render("--set", "workloads.streaming.enabled=true"))
-    assert ("streaming", "tor") in enabled, "registry enabled=true must render streaming Tor"
+def test_shared_books_tor_renders_independently_of_single_workload() -> None:
+    """Shared books-namespace Tor renders without comment-out and survives disabling one books Workload."""
+    crs = tor_crs(render("--set", "workloads.suwayomi.enabled=false"))
+    assert ("books", "books") in crs, "shared books Tor must render"
+    assert ("streaming", "tor") not in crs, "retired streaming Tor must not render"
 
 
 def main() -> int:
     tests = [
         test_scale_to_zero_is_not_disablement,
-        test_streaming_tor_gates_on_registry_not_comment_out,
+        test_shared_books_tor_renders_independently_of_single_workload,
     ]
     failed = 0
     for test in tests:

@@ -18,5 +18,25 @@ jobs:
         with:
           version: v3.17.3
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python test dependencies
+        run: pip install pyyaml
+
       - name: Render App-of-apps chart
         run: helm template . --debug >/dev/null
+
+      - name: Run workload contract tests
+        run: |
+          status=0
+          for t in tests/*/*.py; do
+            echo "=== $t ==="
+            python3 "$t" || status=1
+          done
+          exit "$status"
+
+      - name: Lint second brain wiki
+        run: python3 scripts/wiki-lint.py

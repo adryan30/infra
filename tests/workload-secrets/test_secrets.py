@@ -69,15 +69,21 @@ def test_disable_enabled_workload_drops_application_and_secret() -> None:
 
 def test_reenable_restores_externalsecrets() -> None:
     """Re-enabling a Workload restores its ExternalSecrets (awkward names included)."""
+    default_secrets = external_secrets(render())
+    assert "inbox-zero-db" not in default_secrets
+    assert "inbox-zero-secret" not in default_secrets
+    assert "stoat-config" not in default_secrets
+
     docs = render(
         "--set",
-        "workloads.plex.enabled=true",
+        "workloads.inbox-zero.enabled=true",
         "--set",
-        "workloads.zurg.enabled=true",
+        "workloads.stoat.enabled=true",
     )
     secrets = external_secrets(docs)
-    assert "plex-key" in secrets
-    assert "zurg-config" in secrets
+    assert "inbox-zero-db" in secrets
+    assert "inbox-zero-secret" in secrets
+    assert "stoat-config" in secrets
     assert "botato-env" in secrets
     assert "botato" in applications(docs)
 
