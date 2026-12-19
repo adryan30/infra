@@ -15,7 +15,7 @@ spec:
   # kubectl access from T3 Code agent sessions).
   sources:
     - repoURL: https://bjw-s-labs.github.io/helm-charts
-      targetRevision: 5.1.0
+      targetRevision: 5.4.0
       chart: app-template
       helm:
         valuesObject:
