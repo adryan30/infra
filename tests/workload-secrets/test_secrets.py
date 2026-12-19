@@ -130,8 +130,8 @@ def test_non_workload_secrets_still_render() -> None:
     """Platform / non-Workload secrets are not gated by the Workload registry."""
     docs = render("--set", "workloads.cert-manager.enabled=false")
     secrets = external_secrets(docs)
-    # pgadmin is not a registry Workload; its secret must remain
-    assert "pgadmin-root-password" in secrets
+    # argocd-oidc is a platform (bootstrap) ExternalSecret, not a registry Workload
+    assert "argocd-oidc" in secrets
     kinds = {d["metadata"]["name"]: d["kind"] for d in docs}
     assert kinds.get("wildcard-certificate") == "ClusterExternalSecret"
 
