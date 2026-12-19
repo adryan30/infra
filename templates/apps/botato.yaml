@@ -57,7 +57,7 @@ spec:
               main:
                 image:
                   repository: ghcr.io/lavalink-devs/lavalink
-                  tag: 4.2.2-alpine
+                  tag: 4.3.0-alpine
                 env:
                   _JAVA_OPTIONS: -Xmx512M
                 envFrom:
