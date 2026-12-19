@@ -89,6 +89,27 @@ spec:
     server: {{ include "workload.destinationServer" . }}
     namespace: securo
 
+  # Chart omits Kubernetes API-defaulted fields inside the atomic
+  # volumeClaimTemplates list (apiVersion, kind, metadata.creationTimestamp,
+  # spec.volumeMode, status.phase). Because securo uses ServerSideApply=true
+  # (no last-applied-configuration annotation) and controller.diff.server.side
+  # is unset, Argo CD compares the rendered volumeClaimTemplates array against
+  # live state and reports perpetual OutOfSync — even though server-side
+  # dry-run apply is a no-op and the PVC/pod are unchanged. Scoped to the
+  # defaulted subfields (rather than all of volumeClaimTemplates) so drift in
+  # accessModes or storage size still surfaces.
+  # See #155: never recreate redis-data-securo-redis-master-0.
+  ignoreDifferences:
+    - group: apps
+      kind: StatefulSet
+      name: securo-redis-master
+      jqPathExpressions:
+        - .spec.volumeClaimTemplates[]?.apiVersion
+        - .spec.volumeClaimTemplates[]?.kind
+        - .spec.volumeClaimTemplates[]?.metadata.creationTimestamp
+        - .spec.volumeClaimTemplates[]?.spec.volumeMode
+        - .spec.volumeClaimTemplates[]?.status
+
   info:
     - name: "Homepage:"
       value: "https://finance.adryan.me"
