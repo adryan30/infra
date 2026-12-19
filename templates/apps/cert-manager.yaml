@@ -34,6 +34,6 @@ spec:
     server: {{ include "workload.destinationServer" . }}
     namespace: cert-manager
 
-  {{- include "workload.syncPolicy" (dict "profile" "platform") | nindent 2 }}
+  {{- include "workload.syncPolicy" (dict "profile" "platform" "serverSideApply" true) | nindent 2 }}
   revisionHistoryLimit: {{ include "workload.revisionHistoryLimit" . }}
 {{- end }}
