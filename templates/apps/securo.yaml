@@ -18,7 +18,7 @@ spec:
     - repoURL: https://github.com/securo-finance/securo
       # Pin: chart + image tags stay in lockstep (chart tag has a v prefix,
       # image tags on GHCR don't).
-      targetRevision: v0.14.5
+      targetRevision: v0.27.0
       path: charts/securo
       helm:
         valuesObject:
@@ -50,7 +50,7 @@ spec:
             agentsEnabled: "true"
           backend:
             image:
-              tag: "0.14.5"
+              tag: "0.27.0"
             # Chart default cpu request is 100m; live 5d p95 is 7.5m (ADR 0008).
             # Helm merges this and keeps memory request (256Mi) and limits.
             resources:
@@ -58,7 +58,7 @@ spec:
                 cpu: 15m
           frontend:
             image:
-              tag: "0.14.5"
+              tag: "0.27.0"
           celeryWorker:
             # Chart default cpu request is 100m; live 5d p95 is 4.1m (ADR 0008).
             # Helm merges this and keeps memory request (256Mi) and limits.
