@@ -15,7 +15,7 @@ spec:
   source:
     repoURL: https://blob.istio.io/istio-release/charts
     chart: istiod
-    targetRevision: 1.30.5
+    targetRevision: 1.30.10
     helm:
       valuesObject:
         # 40m (#132): the chart's 100m default x every mesh-injected pod
@@ -30,9 +30,6 @@ spec:
         # down when this landed, see #135) -- revisit with real sidecar
         # p95 once retention accumulates.
         global:
-          # registry.istio.io/release returns 403 after Istio's GCP decommission;
-          # 1.30.5 chart still defaults to it.
-          hub: docker.io/istio
           proxy:
             resources:
               requests:

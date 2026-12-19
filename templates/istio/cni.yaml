@@ -14,14 +14,17 @@ spec:
   source:
     repoURL: https://blob.istio.io/istio-release/charts
     chart: cni
-    targetRevision: 1.30.5
+    targetRevision: 1.30.10
     helm:
       valuesObject:
         global:
-          # registry.istio.io/release returns 403 after Istio's GCP decommission;
-          # 1.30.5 chart still defaults to it.
-          hub: docker.io/istio
           platform: k3s
+        # 10m per node (chart default is 100m); 5d p95 usage is ~0.3m, keeping
+        # >30x margin per ADR 0008 and reclaiming 180m across both nodes.
+        # Memory request stays at the chart default (100Mi).
+        resources:
+          requests:
+            cpu: 10m
 
   destination:
     server: https://kubernetes.default.svc

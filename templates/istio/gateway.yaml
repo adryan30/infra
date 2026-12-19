@@ -15,10 +15,26 @@ spec:
   source:
     repoURL: https://blob.istio.io/istio-release/charts
     chart: gateway
-    targetRevision: 1.30.5
+    targetRevision: 1.30.10
     helm:
       valuesObject:
         replicaCount: 2
+        # Chart default HPA sets minReplicas: 1, overriding replicaCount: 2 and
+        # collapsing ingress onto a single node during quiet periods.
+        autoscaling:
+          minReplicas: 2
+        # Spread the 2 gateway pods across shardblade-001 and shardblade-002
+        # while still allowing both on one node if the other is down.
+        affinity:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  labelSelector:
+                    matchLabels:
+                      app: istio-gateway
+                      istio: gateway
+                  topologyKey: kubernetes.io/hostname
         # No nodeSelector (#136): previously pinned to shardblade-001 so the
         # gateway would land same-node as LiveKit's hostNetwork pod (see
         # templates/apps/stoat.yaml) -- a pod can't route to another node's
