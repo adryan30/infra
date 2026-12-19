@@ -35,3 +35,22 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: home-assistant
+  # Ephemeral peers are purged by netbird-management after ~10m offline (e.g.
+  # during an istio-gateway outage). On reconnect the running daemon receives
+  # PermissionDenied ("no peer auth method provided"), tears down wt0, and
+  # loops forever without re-running `netbird up` (which only runs in
+  # netbird-entrypoint.sh on container start). A livenessProbe restarts the
+  # sidecar container after 5m disconnected so `netbird up` re-enrolls using
+  # NB_SETUP_KEY automatically.
+  containerOverride:
+    livenessProbe:
+      exec:
+        command:
+          - netbird
+          - status
+          - --check
+          - ready
+      initialDelaySeconds: 30
+      periodSeconds: 60
+      timeoutSeconds: 10
+      failureThreshold: 5

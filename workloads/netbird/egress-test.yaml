@@ -29,6 +29,21 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: netbird-egress-test
+  # Restart the sidecar container if the ephemeral peer is purged after a
+  # prolonged management outage (>10m), so netbird-entrypoint.sh re-runs
+  # `netbird up` with NB_SETUP_KEY instead of looping on PermissionDenied.
+  containerOverride:
+    livenessProbe:
+      exec:
+        command:
+          - netbird
+          - status
+          - --check
+          - ready
+      initialDelaySeconds: 30
+      periodSeconds: 60
+      timeoutSeconds: 10
+      failureThreshold: 5
 ---
 # Minimal pod whose only job is to become a Netbird peer and prove selective
 # per-pod egress. Istio injection disabled on the pod itself — same conflict
