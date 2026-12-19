@@ -131,10 +131,10 @@ spec:
                         failureThreshold: 3
                   resources:
                     requests:
-                      # 1m, matching this repo's standard app-Workload
-                      # convention (ADR 0008). Revisit with Prometheus p95 once
-                      # active agent sessions have accumulated history.
-                      cpu: 1m
+                      # 250m, sized from live 5d p95 per ADR 0008: p95 is 186m,
+                      # x1.35 ≈ 250m (standard non-critical multiplier). Was 1m
+                      # prior to active agent session history.
+                      cpu: 250m
                       memory: 512Mi
                     limits:
                       cpu: "2"
