@@ -69,17 +69,30 @@ spec:
         # VCNs both happen to use 10.0.0.0/24 -- the InternalIP the kubelet
         # Service normally scrapes is unroutable between them (colliding
         # CIDRs, confirmed via ARP: neither node can resolve the other's
-        # InternalIP). Both nodes' ExternalIP is reachable and already the
-        # peer address flannel's wireguard backend uses (flannel-external-ip:
-        # true in the k3s config), so repoint the kubelet scrape there too.
+        # InternalIP). Both nodes' ExternalIP is reachable (flannel's
+        # wireguard backend uses it via flannel-external-ip: true) and exposed
+        # on the node as annotation k3s.io/external-ip. Enable
+        # attachMetadata.node so endpoint SD exposes node annotations, then
+        # repoint all three kubelet endpoints to <ExternalIP>:10250.
         kubelet:
           serviceMonitor:
+            attachMetadata:
+              node: true
+            relabelings:
+              - action: replace
+                sourceLabels: [__metrics_path__]
+                targetLabel: metrics_path
+              - action: replace
+                sourceLabels: [__meta_kubernetes_node_annotation_k3s_io_external_ip]
+                regex: (.+)
+                targetLabel: __address__
+                replacement: "${1}:10250"
             cAdvisorRelabelings:
               - action: replace
                 sourceLabels: [__metrics_path__]
                 targetLabel: metrics_path
               - action: replace
-                sourceLabels: [__meta_kubernetes_node_address_ExternalIP]
+                sourceLabels: [__meta_kubernetes_node_annotation_k3s_io_external_ip]
                 regex: (.+)
                 targetLabel: __address__
                 replacement: "${1}:10250"
@@ -88,10 +101,30 @@ spec:
                 sourceLabels: [__metrics_path__]
                 targetLabel: metrics_path
               - action: replace
-                sourceLabels: [__meta_kubernetes_node_address_ExternalIP]
+                sourceLabels: [__meta_kubernetes_node_annotation_k3s_io_external_ip]
                 regex: (.+)
                 targetLabel: __address__
                 replacement: "${1}:10250"
+        # Disable hostNetwork so node-exporter pods receive routable 10.42.x.y
+        # pod IPs over Flannel WireGuard instead of the colliding 10.0.0.x node
+        # IPs (port 9100 is firewalled on ExternalIP). hostPID and host /proc,
+        # /sys, / mounts remain enabled. Opt out of Istio sidecar injection
+        # since monitoring has istio-injection=enabled and hostNetwork: true
+        # previously bypassed injection.
+        prometheus-node-exporter:
+          hostNetwork: false
+          podAnnotations:
+            sidecar.istio.io/inject: "false"
+        # k3s bundles control-plane components into k3s-server without separate
+        # scrape targets (all four kube-system Services have <none> endpoints).
+        kubeControllerManager:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeEtcd:
+          enabled: false
         nameOverride: monitoring
         fullnameOverride: monitoring
         grafana:
