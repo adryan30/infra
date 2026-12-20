@@ -48,3 +48,7 @@
 - Updated `[[shardblade-cluster]]` with istiod `autoscaleMin: 2` plus preferred hostname anti-affinity, Alertmanager 2-replica gossip HA, and the remaining single-replica Vault, Prometheus, and Keycloak decisions.
 - Refreshed the `wiki/index.md` catalog summary for `[[shardblade-cluster]]`.
 
+## [2026-12-20] update | Record Longhorn chart Pin v1.11.2
+- Updated `[[shardblade-cluster]]` with the Longhorn chart Pin `v1.11.2` (first #238 step from `v1.10.0`; `v1.11.3` deferred until k3s is `>= v1.34`).
+- Refreshed `wiki/index.md` catalog summary for `[[shardblade-cluster]]`.
+
