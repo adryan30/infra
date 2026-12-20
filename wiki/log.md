@@ -61,3 +61,7 @@
 - Updated `[[shardblade-cluster]]` with the leftover `olm` namespace and the keep-OLM recommendation.
 - Added `[[source-olm-cnpg-kiali]]` to `wiki/index.md`.
 
+## [2026-12-20] ingest | Stage kube-prometheus-stack and NetBird majors
+- Distilled `docs/research/stage-kps-and-netbird-majors.md` into `[[source-stage-kps-and-netbird-majors]]`.
+- Cross-linked `[[shardblade-cluster]]`, `[[netbird-control-plane]]`, `[[vault-and-eso]]`, and `[[pins-and-sizing-policy]]`; Pins for kube-prometheus-stack `89.2.4`, NetBird chart `1.9.0`, and External Secrets `2.15.0` stay unchanged.
+
