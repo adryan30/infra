@@ -15,7 +15,7 @@ spec:
   source:
     repoURL: https://blob.istio.io/istio-release/charts
     chart: istiod
-    targetRevision: 1.30.10
+    targetRevision: 1.31.6
     helm:
       valuesObject:
         # 15m (#132, advances #116): the chart's 100m default x every
