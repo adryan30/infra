@@ -51,6 +51,36 @@ def test_longhorn_backup_target_and_job() -> None:
     assert labels["metadata"]["namespace"] == "longhorn"
 
 
+def _cronjob_script(docs: list[dict]) -> str:
+    labels = by_kind_name(docs, "CronJob")["longhorn-backup-labels"]
+    container = labels["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    return container["command"][-1]
+
+
+def test_minecraft_backup_label_policy() -> None:
+    docs = render()
+    script = _cronjob_script(docs)
+    assert "minecraft-datadir" in script
+    assert "minecraft-backupdir" in script
+    assert "trim_only_if_empty_idle minecraft minecraft-datadir" in script
+    assert "trim_only_if_empty_idle minecraft minecraft-backupdir" in script
+    assert "label_pvc minecraft minecraft " not in script
+    assert "recurring-job.longhorn.io/daily-trim=enabled" in script
+    assert '[ "$mc_replicas" = "0" ]' in script
+    assert '[ "$actual" = "0" ]' in script
+
+    apps = by_kind_name(docs, "Application")
+    minecraft = apps["minecraft"]
+    values = minecraft["spec"]["source"]["helm"]["valuesObject"]
+    assert values["replicaCount"] == 0
+    assert values["persistence"]["dataDir"]["Size"] == "10Gi"
+    assert values["mcbackup"]["persistence"]["backupDir"]["Size"] == "10Gi"
+    ignored = minecraft["spec"]["ignoreDifferences"][0]
+    assert ignored["kind"] == "PersistentVolumeClaim"
+    assert '.metadata.labels["recurring-job.longhorn.io/source"]' in ignored["jqPathExpressions"]
+    assert '.metadata.labels["recurring-job.longhorn.io/daily-trim"]' in ignored["jqPathExpressions"]
+
+
 def test_backup_external_secrets_use_vault_path() -> None:
     docs = render()
     secrets = by_kind_name(docs, "ExternalSecret")
@@ -101,6 +131,7 @@ def test_sphere_barman_and_schedule() -> None:
 
 if __name__ == "__main__":
     test_longhorn_backup_target_and_job()
+    test_minecraft_backup_label_policy()
     test_backup_external_secrets_use_vault_path()
     test_sphere_barman_and_schedule()
     print("ok")
