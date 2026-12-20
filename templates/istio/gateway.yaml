@@ -36,15 +36,9 @@ spec:
                       istio: gateway
                   topologyKey: kubernetes.io/hostname
         # No nodeSelector (#136): previously pinned to shardblade-001 so the
-        # gateway would land same-node as LiveKit's hostNetwork pod (see
-        # templates/apps/stoat.yaml) -- a pod can't route to another node's
-        # raw host IP, confirmed live. Dropping the pin is a known interim
-        # tradeoff, decided regardless of #137 (removing Stoat/LiveKit)'s
-        # timing: templates/istio/virtualservices/stoat.yaml routes the
-        # public /livekit prefix through this gateway to
-        # stoat-livekit.stoat.svc.cluster.local, so a gateway replica the
-        # scheduler places on shardblade-002 will fail to reach it until
-        # #137 lands. Revisit if that turns out to bite before #137 ships.
+        # gateway would land same-node as Stoat LiveKit's hostNetwork pod.
+        # Stoat is fully removed (#137); Fluxer voice uses hostPort on
+        # shardblade-001 and does not hairpin through this gateway.
         # 30m, sized from real p95 per ADR 0008: quantile_over_time(0.95,
         # rate(container_cpu_usage_seconds_total{...istio-proxy...}[5m])
         # [10d:5m]) against Prometheus returned ~6m -- 30m keeps 5x margin

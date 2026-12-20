@@ -12,3 +12,6 @@
 - Updated `[[shardblade-cluster]]` (`updated: 2026-12-20`) with node containerd relocation/mounts/journald cap and Docker removal on `shardblade-001`, Istio `1.30.10` repo migration/HA/sizing, CoreDNS HPA, Longhorn over-provisioning/2× critical volumes/`daily-snapshot` & `daily-trim` RecurringJobs (Prometheus TSDB opted out of snapshots), `netbird-operator` `0.10.0` webhook namespace exclusions, platform/workload Pin updates (`cert-manager` `v1.22.0` SSA, `securo` `v0.27.0`, `vault` chart `0.35.0` / binary `1.20.4`, `fluxer` `2026.1220.24258`, `lavalink` `4.3.0-alpine`, `t3code` `v0.28.19` with kubectl RBAC), PgAdmin/Crunchy PGO removal, and CI (`tests/*/*.py` + `wiki-lint.py`).
 - Updated `[[pins-and-sizing-policy]]` (`updated: 2026-12-20`) with Istio sidecar `15m`, `istiod` `512Mi`, `securo` `15m` sizing updates and the `securo` lockstep Renovate custom regex manager.
 - Refreshed `wiki/index.md` catalog summaries for `[[shardblade-cluster]]` and `[[pins-and-sizing-policy]]`.
+
+## [2026-12-20] update | Record Stoat and Percona MongoDB removal
+- Updated `[[shardblade-cluster]]` (`updated: 2026-12-20`) with full Stoat teardown, including the leftover `storage/stoat-rs0` MongoDB, Percona operator, and related secrets (#137).

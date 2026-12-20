@@ -53,6 +53,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - `lavalink` `4.3.0-alpine`.
   - `t3code` `v0.28.19` with kubectl RBAC.
   - PgAdmin and Crunchy PGO (including CRDs) removed.
+  - Stoat and its dedicated Percona MongoDB (`storage/stoat-rs0`) fully removed, including the operator (#137).
 
 ## Related
 

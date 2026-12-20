@@ -2,8 +2,7 @@
 # Custom VS: /fonts/ goes to the storyteller-fonts static server
 # (workloads/storyteller/libron-font.yaml) so web-reader custom font
 # stylesheets are same-origin; everything else goes to Storyteller. The generic
-# single-backend workload.virtualServices helper can't express this, same
-# reasoning as templates/istio/virtualservices/stoat.yaml.
+# single-backend workload.virtualServices helper can't express this.
 apiVersion: networking.istio.io/v1alpha3
 kind: VirtualService
 metadata:
