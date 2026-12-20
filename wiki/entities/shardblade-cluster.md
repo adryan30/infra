@@ -2,11 +2,13 @@
 title: Shardblade Cluster
 type: entity
 tags: [shardblade, k3s, argocd, gitops, oci]
-updated: 2026-12-09
+updated: 2026-12-20
 sources:
   - CONTEXT.md
   - docs/adr/0001-single-public-infra-repo.md
   - docs/agents/git-workflow.md
+  - .github/workflows/ci.yaml
+  - templates/storage/longhorn-recurring-jobs.yaml
 ---
 
 # Shardblade Cluster
@@ -17,6 +19,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
 
 - **Bootstrap (`bootstrap/`):** Rarely touched Terraform path installing Argo CD and the root Application; secrets (`*.tfvars`, `*.tfstate*`) stay local and gitignored.
 - **App-of-apps (repo root Helm chart):** Continuously **Synced** by Argo CD from `main`. Because `main` is live, all changes must land via feature branch + PR with Conventional Commits (`docs/agents/git-workflow.md`) and pass `helm template . --debug`.
+- **CI checks (`.github/workflows/ci.yaml`):** Validates `helm template . --debug`, runs the full `tests/*/*.py` contract test suite, and runs `python3 scripts/wiki-lint.py`.
 - **Workload architecture:** See [[workload-architecture]] for Application shell helpers, enablement registry, and Workload packs (`workloads/<name>/`).
 - **Platform services:**
   - **Sphere:** Shared CloudNativePG Postgres cluster owning roles, Databases, and password material (Workloads only consume projected credentials).
@@ -24,6 +27,32 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - **Networking / VPN:** Istio gateway + Keycloak OIDC + [[netbird-control-plane]] (with home-network exit node managed separately in `adryan30/homelab`).
   - **Storage & mounts:** Longhorn PVCs + Google Drive CSI research ([[source-rclone-drive-csi]]).
 - **Maintenance & capacity:** [[pins-and-sizing-policy]] (Renovate Pin bumps and Prometheus p95 CPU sizing).
+
+## Cluster Hardening & Baseline (2026-12-20)
+
+- **Nodes (`shardblade-001`, `shardblade-002`):**
+  - Containerd relocated to `/mnt/block-001/k3s-containerd` and `/mnt/block-002/k3s-containerd` (root filesystem `/` at `24.3%` and `10.7%`).
+  - Bind mounts configured with `bind,_netdev,x-systemd.requires-mounts-for=...` plus systemd `RequiresMountsFor=` drop-ins on `k3s`/`k3s-agent`.
+  - `journald` capped at `500M`; Docker removed from `shardblade-001`.
+- **Istio `1.30.10`:**
+  - Helm chart repo migrated to `https://blob.istio.io/istio-release/charts`.
+  - HA `istio-gateway` (`minReplicas: 2` + preferred hostname anti-affinity).
+  - Sizing: `global.proxy.resources.requests.cpu: 15m`, `istiod` memory request `512Mi`, `istio-cni` CPU `10m` (see [[pins-and-sizing-policy]]).
+- **CoreDNS HA:** `HorizontalPodAutoscaler` `coredns` (`minReplicas: 2`, `maxReplicas: 4`).
+- **Longhorn:**
+  - `storageOverProvisioningPercentage: "150"`.
+  - 6 critical volumes on 2× replication: `vault`, `grafana`, `netbird-management`, `securo-redis-master`, `t3code-home`, `t3code-workspace`.
+  - GitOps `RecurringJob/daily-snapshot` (`03:00Z`, `retain: 3`) and `RecurringJob/daily-trim` (`02:00Z`).
+  - Prometheus TSDB opted out of snapshots while retaining `daily-trim`.
+- **`netbird-operator` `0.10.0`:** Webhook `namespaceSelectors` scoped to exclude the 11 platform/storage namespaces (`kube-system`, `longhorn`, `istio-system`, `istio-ingress`, `monitoring`, `storage`, `operators`, `cert-manager`, `argocd`, `vault`, `olm`).
+- **Platform & Workload Pins / Cleanups:**
+  - `cert-manager` `v1.22.0` (`ServerSideApply=true`).
+  - `securo` `v0.27.0` with lockstep Renovate custom regex manager (see [[pins-and-sizing-policy]]).
+  - `vault` chart `0.35.0` (binary pinned `1.20.4`; see [[vault-and-eso]]).
+  - `fluxer` `2026.1220.24258`.
+  - `lavalink` `4.3.0-alpine`.
+  - `t3code` `v0.28.19` with kubectl RBAC.
+  - PgAdmin and Crunchy PGO (including CRDs) removed.
 
 ## Related
 
