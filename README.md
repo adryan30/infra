@@ -44,7 +44,7 @@ terraform init
 terraform apply
 ```
 
-Then sync Vault (Argo) and migrate once from Shamir:
+The live cluster already runs Seal Type `ocikms` with Shamir recovery keys. On a fresh Vault that is still Shamir-sealed, sync Vault (Argo) and migrate once:
 
 ```bash
 kubectl -n vault delete pod vault-0

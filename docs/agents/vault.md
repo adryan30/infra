@@ -2,6 +2,8 @@
 
 HashiCorp Vault runs in-cluster and is exposed on the public mesh as **`https://vault.adryan.me`**. ESO’s `ClusterSecretStore` `vault` talks to `http://vault.vault.svc.cluster.local:8200` inside the cluster; agents on a laptop should use the public URL.
 
+Vault currently uses **`ocikms` auto-unseal** (OCI KMS). After a pod restart it comes back unsealed without a Shamir unseal share. Quorum operations use Shamir **recovery** keys, which stay offline and never go in git. `vault status` should show Seal Type `ocikms`. KMS key material lives in Secret `vault/vault-oci-kms` from `bootstrap/kms`.
+
 ESO authenticates via Vault's Kubernetes auth method (role `eso`, policy `eso-kv-read` — read-only except `storage/*`, which Sphere's `PushSecret` writes to). There's no standing static token for it to authenticate with your own personal login instead.
 
 ## Do this

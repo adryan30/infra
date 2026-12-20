@@ -52,3 +52,12 @@
 - Updated `[[shardblade-cluster]]` with the Longhorn chart Pin `v1.11.2` (first #238 step from `v1.10.0`; `v1.11.3` deferred until k3s is `>= v1.34`).
 - Refreshed `wiki/index.md` catalog summary for `[[shardblade-cluster]]`.
 
+## [2026-12-20] update | Record live Vault ocikms auto-unseal
+- Updated `[[vault-and-eso]]` and `[[source-vault-auto-unseal]]` so they state live Vault seal type `ocikms` with Shamir recovery keys.
+- Refreshed `wiki/index.md` catalog summaries for `[[vault-and-eso]]` and `[[source-vault-auto-unseal]]`.
+
+## [2026-12-20] ingest | Record leftover OLM evaluation
+- Ingested `docs/research/olm-cnpg-kiali.md` as `[[source-olm-cnpg-kiali]]`: keep OLM because CloudNativePG and Kiali Operator are still Subscription/CSV installs.
+- Updated `[[shardblade-cluster]]` with the leftover `olm` namespace and the keep-OLM recommendation.
+- Added `[[source-olm-cnpg-kiali]]` to `wiki/index.md`.
+
