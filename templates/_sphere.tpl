@@ -79,10 +79,12 @@ spec:
   dataFrom:
     - sourceRef:
         generatorRef:
+          # generators.external-secrets.io has no v1; 2.15.0 and 3.0.0 CRDs serve v1alpha1.
           apiVersion: generators.external-secrets.io/v1alpha1
           kind: ClusterGenerator
           name: {{ $generatorRef | quote }}
 ---
+# PushSecret stays on external-secrets.io/v1alpha1; 3.0.0 removes v1beta1, not this API.
 apiVersion: external-secrets.io/v1alpha1
 kind: PushSecret
 metadata:

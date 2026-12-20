@@ -7,6 +7,7 @@
 # migration Job hits — ValueError: invalid interpolation syntax). Roles that
 # need a URI safe for that kind of consumer use this generator instead via
 # sphere.rolePassword's generatorRef param.
+# generators.external-secrets.io has no v1; ESO 2.15.0 and 3.0.0 serve v1alpha1.
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: ClusterGenerator
 metadata:
