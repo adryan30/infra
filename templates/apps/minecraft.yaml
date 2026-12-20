@@ -73,7 +73,9 @@ spec:
 
   # Chart PVC templates omit Longhorn recurring-job labels. CronJob
   # longhorn-backup-labels owns those keys; ignore them so SSA self-heal
-  # does not strip the backup opt-out.
+  # does not strip the backup opt-out. The 2026-12-20 PVC cutover also
+  # recreated claims without volume.beta.kubernetes.io/storage-class, and
+  # Kubernetes treats that annotation as immutable after bind.
   ignoreDifferences:
     - group: ""
       kind: PersistentVolumeClaim
@@ -82,6 +84,7 @@ spec:
         - .metadata.labels["recurring-job.longhorn.io/daily-trim"]
         - .metadata.labels["recurring-job.longhorn.io/daily-snapshot"]
         - .metadata.labels["recurring-job-group.longhorn.io/default"]
+        - .metadata.annotations["volume.beta.kubernetes.io/storage-class"]
 
   {{- include "workload.syncPolicy" (dict "profile" "workload") | nindent 2 }}
   revisionHistoryLimit: {{ include "workload.revisionHistoryLimit" . }}

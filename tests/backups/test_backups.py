@@ -79,6 +79,7 @@ def test_minecraft_backup_label_policy() -> None:
     assert ignored["kind"] == "PersistentVolumeClaim"
     assert '.metadata.labels["recurring-job.longhorn.io/source"]' in ignored["jqPathExpressions"]
     assert '.metadata.labels["recurring-job.longhorn.io/daily-trim"]' in ignored["jqPathExpressions"]
+    assert '.metadata.annotations["volume.beta.kubernetes.io/storage-class"]' in ignored["jqPathExpressions"]
 
 
 def test_backup_external_secrets_use_vault_path() -> None:
