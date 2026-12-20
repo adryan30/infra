@@ -14,6 +14,14 @@ spec:
     repoURL: https://pkgs.tailscale.com/helmcharts
     targetRevision: 1.106.6
     chart: tailscale-operator
+    helm:
+      valuesObject:
+        operatorConfig:
+          resources:
+            requests:
+              # 3m from live p95 1.6m over the 1.2d of cadvisor history
+              # currently available (ADR 0008 standard x1.5, rounded up).
+              cpu: 3m
 
   destination:
     server: {{ include "workload.destinationServer" . }}

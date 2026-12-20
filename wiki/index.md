@@ -12,7 +12,7 @@
 ## Concepts
 
 - [[workload-architecture]] — Hybrid Application shell helpers (ADR-0002), fail-closed enablement registry & companion gating (ADR-0003), and multi-source Workload packs under `workloads/<name>/` (ADR-0006).
-- [[pins-and-sizing-policy]] — Renovate Pin bumps vs Argo Sync vs Floats (ADR-0004), `securo` lockstep regex manager, and Prometheus p95 CPU sizing incl. Istio/securo baselines (ADR-0008; updated 2026-12-20).
+- [[pins-and-sizing-policy]] — Renovate Pin bumps vs Argo Sync vs Floats (ADR-0004), `securo` lockstep regex manager, and Prometheus p95 CPU sizing incl. platform/Prometheus disk baselines (ADR-0008; updated 2026-12-20).
 
 ## Sources
 

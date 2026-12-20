@@ -35,6 +35,9 @@ Operational policies keeping [[shardblade-cluster]] up to date without uncontrol
 - **Istio sidecar proxy:** `global.proxy.resources.requests.cpu: 15m`.
 - **`istiod`:** memory request `512Mi` (with `istio-cni` CPU request `10m`).
 - **`securo`:** CPU request `15m`.
+- **Prometheus:** CPU request `300m` (7d p95 `204m`), memory request `4Gi` (7d working-set p95 `1.99Gi`), PVC `16Gi`, `retentionSize` `12GB`.
+- **Keycloak:** CPU request `25m` (7d p95 `5.3m`, already `≥2×` auth-critical).
+- **Reloader / Tailscale operator / Alertmanager / Prometheus Operator:** CPU requests `2m` / `3m` / `2m` / `5m`.
 
 ## Related
 
