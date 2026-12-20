@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Contract tests for off-cluster Longhorn and Sphere backups (issue #237)."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def render() -> list[dict]:
+    proc = subprocess.run(
+        ["helm", "template", "test", str(ROOT)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return [d for d in yaml.safe_load_all(proc.stdout) if d]
+
+
+def by_kind_name(docs: list[dict], kind: str) -> dict[str, dict]:
+    return {
+        d["metadata"]["name"]: d
+        for d in docs
+        if d.get("kind") == kind and d.get("metadata", {}).get("name")
+    }
+
+
+def test_longhorn_backup_target_and_job() -> None:
+    docs = render()
+    apps = by_kind_name(docs, "Application")
+    longhorn = apps["longhorn"]
+    store = longhorn["spec"]["source"]["helm"]["valuesObject"]["defaultBackupStore"]
+    assert store["backupTarget"] == "s3://shardblade@us-east-005/longhorn/"
+    assert store["backupTargetCredentialSecret"] == "longhorn-b2"
+
+    jobs = by_kind_name(docs, "RecurringJob")
+    backup = jobs["daily-backup"]
+    assert backup["spec"]["task"] == "backup"
+    assert backup["spec"]["retain"] == 7
+    assert backup["spec"]["groups"] == ["default"]
+    assert "daily-snapshot" in jobs
+    assert "daily-trim" in jobs
+
+
+def test_backup_external_secrets_use_vault_path() -> None:
+    docs = render()
+    secrets = by_kind_name(docs, "ExternalSecret")
+    longhorn = secrets["longhorn-b2"]
+    sphere = secrets["sphere-b2-backup"]
+    assert longhorn["metadata"]["namespace"] == "longhorn"
+    assert sphere["metadata"]["namespace"] == "storage"
+    longhorn_keys = {item["remoteRef"]["key"] for item in longhorn["spec"]["data"]}
+    sphere_keys = {item["remoteRef"]["key"] for item in sphere["spec"]["data"]}
+    assert longhorn_keys == {"storage/b2-backups"}
+    assert sphere_keys == {"storage/b2-backups"}
+    template = longhorn["spec"]["target"]["template"]["data"]
+    assert template["AWS_ACCESS_KEY_ID"] == "{{ .AWS_ACCESS_KEY_ID }}"
+    assert template["AWS_SECRET_ACCESS_KEY"] == "{{ .AWS_SECRET_ACCESS_KEY }}"
+    assert template["AWS_ENDPOINTS"] == "{{ .AWS_ENDPOINTS }}"
+    assert template["VIRTUAL_HOSTED_STYLE"] == "true"
+    rendered = yaml.dump(docs)
+    assert "AWS_SECRET_ACCESS_KEY" in rendered
+    assert "K005" not in rendered
+
+
+def test_sphere_barman_and_schedule() -> None:
+    docs = render()
+    cluster = by_kind_name(docs, "Cluster")["sphere"]
+    backup = cluster["spec"]["backup"]
+    store = backup["barmanObjectStore"]
+    assert backup["retentionPolicy"] == "14d"
+    assert store["destinationPath"] == "s3://shardblade/cnpg/"
+    assert store["endpointURL"] == "https://s3.us-east-005.backblazeb2.com"
+    assert store["wal"]["maxParallel"] == 1
+    env = {item["name"]: item["value"] for item in cluster["spec"]["env"]}
+    assert env["AWS_REQUEST_CHECKSUM_CALCULATION"] == "when_required"
+    assert env["AWS_DEFAULT_REGION"] == "us-east-005"
+
+    scheduled = by_kind_name(docs, "ScheduledBackup")["sphere-daily"]
+    assert scheduled["spec"]["cluster"]["name"] == "sphere"
+    assert scheduled["spec"]["method"] == "barmanObjectStore"
+    assert scheduled["spec"]["immediate"] is True
+    assert scheduled["spec"]["schedule"] == "0 30 4 * * *"
+    assert scheduled["spec"]["target"] == "prefer-standby"
+
+
+if __name__ == "__main__":
+    test_longhorn_backup_target_and_job()
+    test_backup_external_secrets_use_vault_path()
+    test_sphere_barman_and_schedule()
+    print("ok")
