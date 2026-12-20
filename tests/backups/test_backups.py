@@ -37,6 +37,9 @@ def test_longhorn_backup_target_and_job() -> None:
     assert store["backupTarget"] == "s3://shardblade@us-east-005/longhorn/"
     assert store["backupTargetCredentialSecret"] == "longhorn-b2"
 
+    settings = longhorn["spec"]["source"]["helm"]["valuesObject"]["defaultSettings"]
+    assert settings["backupCompressionMethod"] == "gzip"
+
     jobs = by_kind_name(docs, "RecurringJob")
     backup = jobs["daily-backup"]
     assert backup["spec"]["task"] == "backup"
@@ -44,6 +47,8 @@ def test_longhorn_backup_target_and_job() -> None:
     assert backup["spec"]["groups"] == ["default"]
     assert "daily-snapshot" in jobs
     assert "daily-trim" in jobs
+    labels = by_kind_name(docs, "CronJob")["longhorn-backup-labels"]
+    assert labels["metadata"]["namespace"] == "longhorn"
 
 
 def test_backup_external_secrets_use_vault_path() -> None:
@@ -76,6 +81,12 @@ def test_sphere_barman_and_schedule() -> None:
     assert store["destinationPath"] == "s3://shardblade/cnpg/"
     assert store["endpointURL"] == "https://s3.us-east-005.backblazeb2.com"
     assert store["wal"]["maxParallel"] == 1
+    assert store["data"]["compression"] == "zstd"
+    assert store["wal"]["compression"] == "zstd"
+    assert cluster["spec"]["postgresql"]["parameters"]["wal_keep_size"] == "128MB"
+    labels = cluster["spec"]["inheritedMetadata"]["labels"]
+    assert labels["recurring-job.longhorn.io/daily-snapshot"] == "enabled"
+    assert "recurring-job-group.longhorn.io/default" not in labels
     env = {item["name"]: item["value"] for item in cluster["spec"]["env"]}
     assert env["AWS_REQUEST_CHECKSUM_CALCULATION"] == "when_required"
     assert env["AWS_DEFAULT_REGION"] == "us-east-005"
@@ -83,7 +94,7 @@ def test_sphere_barman_and_schedule() -> None:
     scheduled = by_kind_name(docs, "ScheduledBackup")["sphere-daily"]
     assert scheduled["spec"]["cluster"]["name"] == "sphere"
     assert scheduled["spec"]["method"] == "barmanObjectStore"
-    assert scheduled["spec"]["immediate"] is True
+    assert scheduled["spec"]["immediate"] is False
     assert scheduled["spec"]["schedule"] == "0 30 4 * * *"
     assert scheduled["spec"]["target"] == "prefer-standby"
 

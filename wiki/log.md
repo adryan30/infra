@@ -25,3 +25,7 @@
 - Updated `[[shardblade-cluster]]` with Longhorn B2 `BackupTarget` / `daily-backup` and Sphere Barman/WAL to bucket `shardblade`, plus restore notes in `docs/agents/backups.md`.
 - Updated `[[vault-and-eso]]` with backup credential path `kv/storage/b2-backups`.
 - Refreshed `wiki/index.md` catalog summaries for `[[shardblade-cluster]]` and `[[vault-and-eso]]`.
+
+## [2026-12-20] update | Record backup-size reductions
+- Updated `[[shardblade-cluster]]` so Sphere volumes stay off Longhorn backup, Barman uses `zstd`, and restore notes mention the snapshot/trim opt-out.
+

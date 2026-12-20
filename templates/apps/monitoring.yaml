@@ -55,6 +55,10 @@ spec:
             retentionSize: 7GB
             storageSpec:
               volumeClaimTemplate:
+                metadata:
+                  labels:
+                    recurring-job.longhorn.io/source: enabled
+                    recurring-job.longhorn.io/daily-trim: enabled
                 spec:
                   accessModes: ["ReadWriteOnce"]
                   resources:

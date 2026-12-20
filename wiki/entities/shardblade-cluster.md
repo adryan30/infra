@@ -9,6 +9,7 @@ sources:
   - docs/agents/git-workflow.md
   - .github/workflows/ci.yaml
   - templates/storage/longhorn-recurring-jobs.yaml
+  - templates/storage/longhorn-backup-labels.yaml
   - templates/storage/sphere.yaml
   - templates/apps/longhorn.yaml
   - templates/apps/monitoring.yaml
@@ -51,7 +52,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - 6 critical volumes on 2× replication: `vault`, `grafana`, `netbird-management`, `securo-redis-master`, `t3code-home`, `t3code-workspace`.
   - GitOps `RecurringJob/daily-snapshot` (`03:00Z`, `retain: 3`) and `RecurringJob/daily-trim` (`02:00Z`).
   - Prometheus TSDB opted out of snapshots while retaining `daily-trim`.
-  - Off-cluster backups to Backblaze B2 bucket `shardblade` (`us-east-005`): Longhorn `BackupTarget` prefix `longhorn/` via `RecurringJob/daily-backup` (`04:00Z`, `retain: 7`); Sphere Barman/WAL under `cnpg/` with `ScheduledBackup/sphere-daily` (`04:30Z`, `14d` retention). Credentials in Vault `kv/storage/b2-backups`. Restore notes: `docs/agents/backups.md`.
+  - Off-cluster backups to Backblaze B2 bucket `shardblade` (`us-east-005`): Longhorn `BackupTarget` prefix `longhorn/` via `RecurringJob/daily-backup` (`04:00Z`, `retain: 7`); Sphere Barman/WAL under `cnpg/` with `ScheduledBackup/sphere-daily` (`04:30Z`, `14d` retention, `zstd`). Sphere volumes stay on Longhorn snapshot/trim and out of the default backup group. Credentials in Vault `kv/storage/b2-backups`. Restore notes: `docs/agents/backups.md`.
 - **`netbird-operator` `0.10.0`:** Webhook `namespaceSelectors` scoped to exclude the 11 platform/storage namespaces (`kube-system`, `longhorn`, `istio-system`, `istio-ingress`, `monitoring`, `storage`, `operators`, `cert-manager`, `argocd`, `vault`, `olm`).
 - **Platform & Workload Pins / Cleanups:**
   - `cert-manager` `v1.22.0` (`ServerSideApply=true`).

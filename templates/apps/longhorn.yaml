@@ -54,6 +54,9 @@ spec:
           # Persist the live cluster setting (150% over-provisioning, chart
           # default is "100") so GitOps matches the running cluster.
           storageOverProvisioningPercentage: "150"
+          # New volumes pick this up. Existing volumes keep the method they
+          # were created with; Longhorn rejected an in-place gzip switch.
+          backupCompressionMethod: gzip
         defaultBackupStore:
           # Backblaze B2 bucket `shardblade` in us-east-005. Credentials live
           # in Vault `kv/storage/b2-backups` and project through ExternalSecret

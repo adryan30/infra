@@ -7,6 +7,16 @@ spec:
   instances: 2
   storage:
     size: 10Gi
+  inheritedMetadata:
+    labels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job.longhorn.io/daily-snapshot: enabled
+      recurring-job.longhorn.io/daily-trim: enabled
+  postgresql:
+    parameters:
+      # HA replication slots already protect the replica; keep less WAL on disk
+      # so Barman base backups stay closer to the live data size.
+      wal_keep_size: 128MB
   # B2 checksum trailers and WAL parallelism need these overrides; native
   # Barman Cloud on CloudNativePG 1.31 still talks S3 through botocore.
   env:
@@ -32,9 +42,9 @@ spec:
           name: sphere-b2-backup
           key: REGION
       data:
-        compression: gzip
+        compression: zstd
       wal:
-        compression: gzip
+        compression: zstd
         maxParallel: 1
   managed:
     roles:
@@ -159,7 +169,8 @@ spec:
   # Six-field cron (seconds first). 04:30Z, after Longhorn daily-backup.
   schedule: "0 30 4 * * *"
   backupOwnerReference: self
-  immediate: true
+  # First backup stays manual until trim/opt-out work is confirmed.
+  immediate: false
   cluster:
     name: sphere
   method: barmanObjectStore
