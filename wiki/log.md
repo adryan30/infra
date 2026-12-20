@@ -33,3 +33,7 @@
 - Updated `[[shardblade-cluster]]` with the 2026-12-20 live PVC shrinks and remaining skip list.
 - Added `docs/agents/pvc-rightsizing.md` with the remesure table and migration notes.
 
+## [2026-12-20] update | Record Minecraft empty-volume backup opt-out
+- Updated `[[shardblade-cluster]]` so the Minecraft world PVC stays in the default Longhorn backup group, while empty `minecraft-datadir` and `minecraft-backupdir` stay on `daily-trim` only while the server is scaled to 0.
+- Refreshed `wiki/index.md` catalog summary for `[[shardblade-cluster]]`.
+

@@ -1,7 +1,9 @@
 {{- if eq (include "workload.enabled" (dict "root" . "name" "longhorn")) "true" }}
 # Keep Longhorn recurring-job labels in sync for volumes whose PVCs are
-# owned by operators (Sphere, Prometheus). Sphere is restored from Barman,
-# so those volumes stay on snapshot/trim and leave the default backup group.
+# owned by operators or charts (Sphere, Prometheus, Minecraft). Sphere is
+# restored from Barman, so those volumes stay on snapshot/trim and leave
+# the default backup group. Minecraft datadir/backupdir leave backup and
+# snapshots only while the server is scaled to 0 and those volumes are empty.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -19,6 +21,9 @@ rules:
   - apiGroups: ["longhorn.io"]
     resources: ["volumes"]
     verbs: ["get", "list", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -68,6 +73,42 @@ spec:
                     kubectl -n longhorn label volume "$vol" --overwrite "$@"
                     kubectl -n longhorn label volume "$vol" recurring-job-group.longhorn.io/default- || true
                   }
+                  restore_default_pvc() {
+                    ns="$1"
+                    pvc="$2"
+                    kubectl -n "$ns" get pvc "$pvc" >/dev/null 2>&1 || return 0
+                    kubectl -n "$ns" label pvc "$pvc" \
+                      recurring-job.longhorn.io/source- \
+                      recurring-job.longhorn.io/daily-trim- \
+                      recurring-job.longhorn.io/daily-snapshot- \
+                      >/dev/null 2>&1 || true
+                    vol="$(kubectl -n "$ns" get pvc "$pvc" -o jsonpath='{.spec.volumeName}')"
+                    [ -n "$vol" ] || return 0
+                    kubectl -n longhorn label volume "$vol" \
+                      recurring-job.longhorn.io/source- \
+                      recurring-job.longhorn.io/daily-trim- \
+                      recurring-job.longhorn.io/daily-snapshot- \
+                      >/dev/null 2>&1 || true
+                    kubectl -n longhorn label volume "$vol" --overwrite \
+                      recurring-job-group.longhorn.io/default=enabled
+                  }
+                  trim_only_if_empty_idle() {
+                    ns="$1"
+                    pvc="$2"
+                    kubectl -n "$ns" get pvc "$pvc" >/dev/null 2>&1 || return 0
+                    vol="$(kubectl -n "$ns" get pvc "$pvc" -o jsonpath='{.spec.volumeName}')"
+                    [ -n "$vol" ] || return 0
+                    actual="$(kubectl -n longhorn get volume "$vol" -o jsonpath='{.status.actualSize}')"
+                    [ -n "$actual" ] || actual=0
+                    if [ "$mc_replicas" = "0" ] && [ "$actual" = "0" ]; then
+                      label_pvc "$ns" "$pvc" \
+                        recurring-job.longhorn.io/daily-trim=enabled
+                      kubectl -n longhorn label volume "$vol" \
+                        recurring-job.longhorn.io/daily-snapshot- || true
+                    else
+                      restore_default_pvc "$ns" "$pvc"
+                    fi
+                  }
                   # Sphere: local snapshot/trim only. Barman owns off-cluster restore.
                   label_pvc storage sphere-1 \
                     recurring-job.longhorn.io/daily-snapshot=enabled \
@@ -81,6 +122,15 @@ spec:
                     recurring-job.longhorn.io/daily-trim=enabled
                   kubectl -n longhorn label volume "$(kubectl -n monitoring get pvc "$prom" -o jsonpath='{.spec.volumeName}')" \
                     recurring-job.longhorn.io/daily-snapshot- || true
+                  # Minecraft world PVC `minecraft` stays in the default backup group.
+                  # Chart-owned datadir/backupdir are unused and empty while replicaCount is 0.
+                  mc_replicas=0
+                  if kubectl -n minecraft get deploy minecraft >/dev/null 2>&1; then
+                    mc_replicas="$(kubectl -n minecraft get deploy minecraft -o jsonpath='{.spec.replicas}')"
+                    [ -n "$mc_replicas" ] || mc_replicas=1
+                  fi
+                  trim_only_if_empty_idle minecraft minecraft-datadir
+                  trim_only_if_empty_idle minecraft minecraft-backupdir
               resources:
                 requests:
                   cpu: 1m

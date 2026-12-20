@@ -12,6 +12,7 @@ sources:
   - templates/storage/longhorn-backup-labels.yaml
   - templates/storage/sphere.yaml
   - templates/apps/longhorn.yaml
+  - templates/apps/minecraft.yaml
   - templates/apps/monitoring.yaml
   - templates/apps/blackbox.yaml
   - templates/monitoring/rules/platform.yaml
@@ -53,6 +54,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - 6 critical volumes on 2× replication: `vault`, `grafana`, `netbird-management`, `securo-redis-master`, `t3code-home`, `t3code-workspace`.
   - GitOps `RecurringJob/daily-snapshot` (`03:00Z`, `retain: 3`) and `RecurringJob/daily-trim` (`02:00Z`).
   - Prometheus TSDB opted out of snapshots while retaining `daily-trim`.
+  - Minecraft world PVC `minecraft` stays in the default backup group. While the server is scaled to 0 and `minecraft-datadir` / `minecraft-backupdir` are empty, CronJob `longhorn-backup-labels` keeps those volumes on `daily-trim` only.
   - Off-cluster backups to Backblaze B2 bucket `shardblade` (`us-east-005`): Longhorn `BackupTarget` prefix `longhorn/` via `RecurringJob/daily-backup` (`04:00Z`, `retain: 7`); Sphere Barman/WAL under `cnpg/` with `ScheduledBackup/sphere-daily` (`04:30Z`, `14d` retention, `zstd`). Sphere volumes stay on Longhorn snapshot/trim and out of the default backup group. Credentials in Vault `kv/storage/b2-backups`. Restore notes: `docs/agents/backups.md`.
   - PVC rightsizing (`docs/agents/pvc-rightsizing.md`, #164): Kubernetes cannot shrink claims in place. 2026-12-20 live cutovers reduced oversized idle Longhorn volumes (`fluxer` 2Gi, `calibre-library` 5Gi, `calibre-plugins`/`calibre-ingest`/`openclaw`/`comet`/`teamspeak` 1Gi, idle `minecraft-datadir`/`minecraft-backupdir` 5Gi). Prometheus stays a grow candidate; Vault, Sphere, Grafana, Storyteller data, and the current T3 Code workspace stay out of generic shrinks.
 - **`netbird-operator` `0.10.0`:** Webhook `namespaceSelectors` scoped to exclude the 11 platform/storage namespaces (`kube-system`, `longhorn`, `istio-system`, `istio-ingress`, `monitoring`, `storage`, `operators`, `cert-manager`, `argocd`, `vault`, `olm`).

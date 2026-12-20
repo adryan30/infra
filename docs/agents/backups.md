@@ -4,7 +4,8 @@ Longhorn volumes and Sphere Postgres both write to the private Backblaze B2 buck
 
 ## What is backed up
 
-- **Longhorn:** `RecurringJob/daily-backup` at `04:00Z`, `retain: 7`, group `default`. Prometheus TSDB stays out of that group and keeps only `daily-trim`. Sphere volumes also stay out of Longhorn backup and keep `daily-snapshot` plus `daily-trim`; Barman is the Postgres restore path.
+- **Longhorn:** `RecurringJob/daily-backup` at `04:00Z`, `retain: 7`, group `default`. Prometheus TSDB stays out of that group and keeps only `daily-trim`. Sphere volumes also stay out of Longhorn backup and keep `daily-snapshot` plus `daily-trim`; Barman is the Postgres restore path. Minecraft world PVC `minecraft` stays in the default backup group. While the server is scaled to 0 and `minecraft-datadir` / `minecraft-backupdir` are empty, CronJob `longhorn-backup-labels` keeps those two volumes on `daily-trim` only (no snapshot or backup). If the Deployment is scaled up or either volume holds data, they return to the default group. Those idle volumes were shrunk live to 5Gi; Kubernetes cannot shrink a claim in place (issue [#164](https://github.com/adryan30/infra/issues/164)).
+- **Minecraft sizes (remeasured 2026-12-20):** world PVC `minecraft` 5Gi declared / 0.85Gi actual; `minecraft-datadir` and `minecraft-backupdir` 5Gi declared / 0 actual after the live PVC cutover.
 - **Sphere:** CloudNativePG Barman base backups plus WAL archiving under `s3://shardblade/cnpg/`. `ScheduledBackup/sphere-daily` runs at `04:30Z`. Retention is a 14-day recovery window. Base backups and WAL use `zstd`.
 
 B2 lifecycle on the bucket is **Keep only the last version**, so Longhorn and Barman deletes reclaim space.
@@ -28,7 +29,10 @@ Point-in-time recovery needs both a base backup and the WAL archive after that b
 ## Related
 
 - Issue [#237](https://github.com/adryan30/infra/issues/237)
+- Issue [#164](https://github.com/adryan30/infra/issues/164) (PVC rightsize; shrink needs copy/cutover)
 - `templates/apps/longhorn.yaml`
+- `templates/apps/minecraft.yaml`
 - `templates/storage/longhorn-recurring-jobs.yaml`
+- `templates/storage/longhorn-backup-labels.yaml`
 - `templates/storage/sphere.yaml`
 - `docs/agents/pvc-rightsizing.md`

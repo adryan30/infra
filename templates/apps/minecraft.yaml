@@ -71,6 +71,18 @@ spec:
     server: {{ include "workload.destinationServer" . }}
     namespace: minecraft
 
+  # Chart PVC templates omit Longhorn recurring-job labels. CronJob
+  # longhorn-backup-labels owns those keys; ignore them so SSA self-heal
+  # does not strip the backup opt-out.
+  ignoreDifferences:
+    - group: ""
+      kind: PersistentVolumeClaim
+      jqPathExpressions:
+        - .metadata.labels["recurring-job.longhorn.io/source"]
+        - .metadata.labels["recurring-job.longhorn.io/daily-trim"]
+        - .metadata.labels["recurring-job.longhorn.io/daily-snapshot"]
+        - .metadata.labels["recurring-job-group.longhorn.io/default"]
+
   {{- include "workload.syncPolicy" (dict "profile" "workload") | nindent 2 }}
   revisionHistoryLimit: {{ include "workload.revisionHistoryLimit" . }}
 {{- end }}
