@@ -31,3 +31,4 @@ Point-in-time recovery needs both a base backup and the WAL archive after that b
 - `templates/apps/longhorn.yaml`
 - `templates/storage/longhorn-recurring-jobs.yaml`
 - `templates/storage/sphere.yaml`
+- `docs/agents/pvc-rightsizing.md`

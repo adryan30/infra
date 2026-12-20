@@ -29,3 +29,7 @@
 ## [2026-12-20] update | Record backup-size reductions
 - Updated `[[shardblade-cluster]]` so Sphere volumes stay off Longhorn backup, Barman uses `zstd`, and restore notes mention the snapshot/trim opt-out.
 
+## [2026-12-20] update | Record Longhorn PVC rightsizing
+- Updated `[[shardblade-cluster]]` with the 2026-12-20 live PVC shrinks and remaining skip list.
+- Added `docs/agents/pvc-rightsizing.md` with the remesure table and migration notes.
+
