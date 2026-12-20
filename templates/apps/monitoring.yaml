@@ -139,6 +139,61 @@ spec:
             accessModes:
               - ReadWriteOnce
             size: 5Gi
+        # Telegram credentials live in Vault (`kv/monitoring/alertmanager-telegram`)
+        # and are projected by ExternalSecret `alertmanager-telegram`. Mount the
+        # Secret so Alertmanager can read bot_token/chat_id from files; never put
+        # those values in git. Watchdog stays on the null receiver (it fires
+        # continuously as a dead-man's switch).
+        alertmanager:
+          alertmanagerSpec:
+            secrets:
+              - alertmanager-telegram
+          config:
+            global:
+              resolve_timeout: 5m
+            inhibit_rules:
+              - source_matchers:
+                  - severity = critical
+                target_matchers:
+                  - severity =~ warning|info
+                equal:
+                  - namespace
+                  - alertname
+              - source_matchers:
+                  - severity = warning
+                target_matchers:
+                  - severity = info
+                equal:
+                  - namespace
+                  - alertname
+              - source_matchers:
+                  - alertname = InfoInhibitor
+                target_matchers:
+                  - severity = info
+                equal:
+                  - namespace
+              - target_matchers:
+                  - alertname = InfoInhibitor
+            route:
+              group_by:
+                - namespace
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 12h
+              receiver: telegram
+              routes:
+                - matchers:
+                    - alertname = "Watchdog"
+                  receiver: "null"
+            receivers:
+              - name: "null"
+              - name: telegram
+                telegram_configs:
+                  - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot_token
+                    chat_id_file: /etc/alertmanager/secrets/alertmanager-telegram/chat_id
+                    send_resolved: true
+            templates:
+              - /etc/alertmanager/config/*.tmpl
 
   destination:
     server: {{ include "workload.destinationServer" . }}
