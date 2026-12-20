@@ -73,8 +73,8 @@ def test_minecraft_backup_label_policy() -> None:
     minecraft = apps["minecraft"]
     values = minecraft["spec"]["source"]["helm"]["valuesObject"]
     assert values["replicaCount"] == 0
-    assert values["persistence"]["dataDir"]["Size"] == "10Gi"
-    assert values["mcbackup"]["persistence"]["backupDir"]["Size"] == "10Gi"
+    assert values["persistence"]["dataDir"]["Size"] == "5Gi"
+    assert values["mcbackup"]["persistence"]["backupDir"]["Size"] == "5Gi"
     ignored = minecraft["spec"]["ignoreDifferences"][0]
     assert ignored["kind"] == "PersistentVolumeClaim"
     assert '.metadata.labels["recurring-job.longhorn.io/source"]' in ignored["jqPathExpressions"]
