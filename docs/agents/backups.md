@@ -4,8 +4,8 @@ Longhorn volumes and Sphere Postgres both write to the private Backblaze B2 buck
 
 ## What is backed up
 
-- **Longhorn:** `RecurringJob/daily-backup` at `04:00Z`, `retain: 7`, group `default`. Prometheus TSDB stays out of that group and keeps only `daily-trim`.
-- **Sphere:** CloudNativePG Barman base backups plus WAL archiving under `s3://shardblade/cnpg/`. `ScheduledBackup/sphere-daily` runs at `04:30Z`. Retention is a 14-day recovery window.
+- **Longhorn:** `RecurringJob/daily-backup` at `04:00Z`, `retain: 7`, group `default`. Prometheus TSDB stays out of that group and keeps only `daily-trim`. Sphere volumes also stay out of Longhorn backup and keep `daily-snapshot` plus `daily-trim`; Barman is the Postgres restore path.
+- **Sphere:** CloudNativePG Barman base backups plus WAL archiving under `s3://shardblade/cnpg/`. `ScheduledBackup/sphere-daily` runs at `04:30Z`. Retention is a 14-day recovery window. Base backups and WAL use `zstd`.
 
 B2 lifecycle on the bucket is **Keep only the last version**, so Longhorn and Barman deletes reclaim space.
 

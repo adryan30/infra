@@ -1,0 +1,88 @@
+{{- if eq (include "workload.enabled" (dict "root" . "name" "longhorn")) "true" }}
+# Keep Longhorn recurring-job labels in sync for volumes whose PVCs are
+# owned by operators (Sphere, Prometheus). Sphere is restored from Barman,
+# so those volumes stay on snapshot/trim and leave the default backup group.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: longhorn-backup-labels
+  namespace: longhorn
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: longhorn-backup-labels
+rules:
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list", "patch"]
+  - apiGroups: ["longhorn.io"]
+    resources: ["volumes"]
+    verbs: ["get", "list", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: longhorn-backup-labels
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: longhorn-backup-labels
+subjects:
+  - kind: ServiceAccount
+    name: longhorn-backup-labels
+    namespace: longhorn
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: longhorn-backup-labels
+  namespace: longhorn
+spec:
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          serviceAccountName: longhorn-backup-labels
+          restartPolicy: Never
+          containers:
+            - name: labels
+              image: alpine/k8s:1.33.5
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  label_pvc() {
+                    ns="$1"
+                    pvc="$2"
+                    shift 2
+                    kubectl -n "$ns" label pvc "$pvc" --overwrite \
+                      recurring-job.longhorn.io/source=enabled "$@"
+                    vol="$(kubectl -n "$ns" get pvc "$pvc" -o jsonpath='{.spec.volumeName}')"
+                    kubectl -n longhorn label volume "$vol" --overwrite "$@"
+                    kubectl -n longhorn label volume "$vol" recurring-job-group.longhorn.io/default- || true
+                  }
+                  # Sphere: local snapshot/trim only. Barman owns off-cluster restore.
+                  label_pvc storage sphere-1 \
+                    recurring-job.longhorn.io/daily-snapshot=enabled \
+                    recurring-job.longhorn.io/daily-trim=enabled
+                  label_pvc storage sphere-2 \
+                    recurring-job.longhorn.io/daily-snapshot=enabled \
+                    recurring-job.longhorn.io/daily-trim=enabled
+                  # Prometheus TSDB stays out of snapshots and backups.
+                  prom="$(kubectl -n monitoring get pvc -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | grep '^prometheus-')"
+                  label_pvc monitoring "$prom" \
+                    recurring-job.longhorn.io/daily-trim=enabled
+                  kubectl -n longhorn label volume "$(kubectl -n monitoring get pvc "$prom" -o jsonpath='{.spec.volumeName}')" \
+                    recurring-job.longhorn.io/daily-snapshot- || true
+              resources:
+                requests:
+                  cpu: 1m
+                  memory: 32Mi
+{{- end }}
