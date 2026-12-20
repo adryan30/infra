@@ -7,6 +7,7 @@ sources:
   - docs/agents/vault.md
   - docs/research/vault-auto-unseal.md
   - templates/apps/vault.yaml
+  - docs/research/stage-kps-and-netbird-majors.md
 ---
 
 # Vault & ESO
@@ -19,6 +20,7 @@ In-cluster HashiCorp Vault deployment on [[shardblade-cluster]], serving as the 
 - **In-cluster ESO (`ClusterSecretStore` `vault`):** Talks to `http://vault.vault.svc.cluster.local:8200` using Vault's Kubernetes auth method (role `eso`, policy `eso-kv-read` — read-only except `storage/*`, which Sphere's `PushSecret` writes to).
 - **Path convention:** KV mount is `kv` (v2); ExternalSecret keys omit the `data/` segment (e.g., `inbox-zero/app` ↔ `vault kv get kv/inbox-zero/app`).
 - **Backup credentials:** Longhorn and Sphere B2 keys live at `kv/storage/b2-backups` and project through ExternalSecrets `longhorn-b2` and `sphere-b2-backup`. Never store the application key in git.
+- **ESO chart Pin:** stays `2.15.0`. Chart `3.0.0` removes `v1beta1` only; `PushSecret` and `ClusterGenerator` remain `v1alpha1` ([[source-stage-kps-and-netbird-majors]]).
 
 ## Seal & Availability Notes
 
@@ -31,3 +33,4 @@ In-cluster HashiCorp Vault deployment on [[shardblade-cluster]], serving as the 
 - [[shardblade-cluster]]
 - [[source-vault-auto-unseal]]
 - [[pins-and-sizing-policy]]
+- [[source-stage-kps-and-netbird-majors]]

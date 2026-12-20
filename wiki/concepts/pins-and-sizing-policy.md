@@ -8,6 +8,7 @@ sources:
   - docs/adr/0004-renovate-pin-updates.md
   - docs/adr/0008-cpu-request-sizing-policy.md
   - renovate.json
+  - docs/research/stage-kps-and-netbird-majors.md
 ---
 
 # Pins & CPU Sizing Policy
@@ -21,6 +22,7 @@ Operational policies keeping [[shardblade-cluster]] up to date without uncontrol
 - **Propose-only:** Helm `targetRevision` bumps and botato companions (Lavalink image, YouTube plugin).
 - **Lockstep custom regex manager:** `securo` (`v0.27.0`) uses a Renovate custom regex manager to keep its related chart/image Pins moving in lockstep.
 - **Floats** (`latest` / `preview`) remain unmanaged by Renovate.
+- **Staged majors (#240):** Istio upgrades one minor at a time; `kube-prometheus-stack` `96` and NetBird chart `2` stay unbumped pending [[source-stage-kps-and-netbird-majors]]; External Secrets stays `2.15.0` until a later `3.0.0` PR.
 
 ## Prometheus p95 CPU Request Sizing (`docs/adr/0008-cpu-request-sizing-policy.md`)
 
@@ -45,3 +47,4 @@ Operational policies keeping [[shardblade-cluster]] up to date without uncontrol
 - [[workload-architecture]]
 - [[vault-and-eso]]
 - [[inbox-zero-workload]]
+- [[source-stage-kps-and-netbird-majors]]

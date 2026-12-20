@@ -20,6 +20,7 @@
 - [[source-olm-cnpg-kiali]] — Distilled research from `docs/research/olm-cnpg-kiali.md` (leftover OLM still installs CloudNativePG and Kiali; keep until a dedicated migration).
 - [[source-rclone-drive-csi]] — Distilled research from `docs/research/rclone-drive-csi-mount.md` (`veloxpack/csi-driver-rclone` Go-embedded CSI driver vs Longhorn CronJob alternative).
 - [[source-bjw-s-app-template]] — Distilled research from `docs/research/bjw-s-app-template.md` (`bjw-s-labs` `app-template` channels and usage for generic Workloads).
+- [[source-stage-kps-and-netbird-majors]] — Distilled research from `docs/research/stage-kps-and-netbird-majors.md` (staged kube-prometheus-stack `89` → `96` and NetBird chart `1` → `2`; Pins not bumped).
 
 ## Syntheses
 

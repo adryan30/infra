@@ -23,6 +23,7 @@ sources:
   - docs/research/olm-cnpg-kiali.md
   - templates/operators/cnpg.yaml
   - templates/operators/kiali-operator.yaml
+  - docs/research/stage-kps-and-netbird-majors.md
 ---
 
 # Shardblade Cluster
@@ -40,7 +41,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - **Secrets:** [[vault-and-eso]] (`https://vault.adryan.me` + ESO Kubernetes auth; live seal `ocikms`).
   - **Networking / VPN:** Istio gateway + Keycloak OIDC + [[netbird-control-plane]] (with home-network exit node managed separately in `adryan30/homelab`).
   - **Storage & mounts:** Longhorn PVCs + Google Drive CSI research ([[source-rclone-drive-csi]]).
-  - **Monitoring:** kube-prometheus-stack with Telegram Alertmanager; blackbox HTTPS probes; Watchdog heartbeat to Healthchecks.io; scrapes and alerts for Longhorn, Vault, cert-manager, and Sphere.
+  - **Monitoring:** kube-prometheus-stack `89.2.4` with Telegram Alertmanager; blackbox HTTPS probes; Watchdog heartbeat to Healthchecks.io; scrapes and alerts for Longhorn, Vault, cert-manager, and Sphere. Chart `96.9.1` is staged in [[source-stage-kps-and-netbird-majors]] and is not bumped yet.
 - **Maintenance & capacity:** [[pins-and-sizing-policy]] (Renovate Pin bumps and Prometheus p95 CPU sizing).
 
 ## Cluster Hardening & Baseline (2026-12-20)
@@ -93,3 +94,4 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
 - [[source-bjw-s-app-template]]
 - [[source-rclone-drive-csi]]
 - [[source-olm-cnpg-kiali]]
+- [[source-stage-kps-and-netbird-majors]]
