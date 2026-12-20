@@ -1,0 +1,138 @@
+{{- if and (eq (include "workload.enabled" (dict "root" . "name" "blackbox")) "true") (eq (include "workload.enabled" (dict "root" . "name" "monitoring")) "true") }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: blackbox
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: blackbox
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: public-https
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  jobName: public-https
+  interval: 60s
+  scrapeTimeout: 15s
+  module: http_2xx
+  prober:
+    url: blackbox.monitoring.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://argo.adryan.me/
+        - https://auth.adryan.me/
+        - https://breeze.adryan.me/
+        - https://calibre.adryan.me/
+        - https://cdownloader.adryan.me/
+        - https://claw.adryan.me/
+        - https://comet.adryan.me/
+        - https://finance.adryan.me/
+        - https://fluxer.adryan.me/
+        - https://grafana.adryan.me/
+        - https://ha.adryan.me/
+        - https://home.adryan.me/
+        - https://kiali.adryan.me/
+        - https://longhorn.adryan.me/
+        - https://netbird.adryan.me/
+        - https://prometheus.adryan.me/
+        - https://shardblade.adryan.me/
+        - https://storyteller-beta.adryan.me/
+        - https://storyteller.adryan.me/
+        - https://t3.adryan.me/
+        - https://vault.adryan.me/
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: public-https-401
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  jobName: public-https-401
+  interval: 60s
+  scrapeTimeout: 15s
+  module: http_401
+  prober:
+    url: blackbox.monitoring.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://storyteller-watch.adryan.me/
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: public-https-404
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  jobName: public-https-404
+  interval: 60s
+  scrapeTimeout: 15s
+  module: http_404
+  prober:
+    url: blackbox.monitoring.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://netbird-api.adryan.me/
+        - https://netbird-relay.adryan.me/
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: public-https-415
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  jobName: public-https-415
+  interval: 60s
+  scrapeTimeout: 15s
+  module: http_415
+  prober:
+    url: blackbox.monitoring.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://netbird-signal.adryan.me/
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: vault-health
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  jobName: vault-health
+  interval: 30s
+  scrapeTimeout: 15s
+  module: http_vault_unsealed
+  prober:
+    url: blackbox.monitoring.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://vault.adryan.me/v1/sys/health?standbyok=true
+{{- end }}

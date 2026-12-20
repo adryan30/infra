@@ -92,6 +92,8 @@ def test_awkward_secret_names_gate_on_explicit_workload() -> None:
     assert "rcon" in enabled
     assert "teamspeak-env" in enabled
     assert "monitoring-grafana-admin" in enabled
+    assert "alertmanager-telegram" in enabled
+    assert "alertmanager-watchdog" in enabled
 
     disabled = external_secrets(
         render(
@@ -106,6 +108,8 @@ def test_awkward_secret_names_gate_on_explicit_workload() -> None:
     assert "rcon" not in disabled
     assert "teamspeak-env" not in disabled
     assert "monitoring-grafana-admin" not in disabled
+    assert "alertmanager-telegram" not in disabled
+    assert "alertmanager-watchdog" not in disabled
     # Application must drop with the secret
     apps = applications(
         render(

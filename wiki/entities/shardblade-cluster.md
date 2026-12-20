@@ -9,6 +9,9 @@ sources:
   - docs/agents/git-workflow.md
   - .github/workflows/ci.yaml
   - templates/storage/longhorn-recurring-jobs.yaml
+  - templates/apps/monitoring.yaml
+  - templates/apps/blackbox.yaml
+  - templates/monitoring/rules/platform.yaml
 ---
 
 # Shardblade Cluster
@@ -26,6 +29,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - **Secrets:** [[vault-and-eso]] (`https://vault.adryan.me` + ESO Kubernetes auth).
   - **Networking / VPN:** Istio gateway + Keycloak OIDC + [[netbird-control-plane]] (with home-network exit node managed separately in `adryan30/homelab`).
   - **Storage & mounts:** Longhorn PVCs + Google Drive CSI research ([[source-rclone-drive-csi]]).
+  - **Monitoring:** kube-prometheus-stack with Telegram Alertmanager; blackbox HTTPS probes; Watchdog heartbeat to Healthchecks.io; scrapes and alerts for Longhorn, Vault, cert-manager, and Sphere.
 - **Maintenance & capacity:** [[pins-and-sizing-policy]] (Renovate Pin bumps and Prometheus p95 CPU sizing).
 
 ## Cluster Hardening & Baseline (2026-12-20)
@@ -54,6 +58,11 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - `t3code` `v0.28.19` with kubectl RBAC.
   - PgAdmin and Crunchy PGO (including CRDs) removed.
   - Stoat and its dedicated Percona MongoDB (`storage/stoat-rs0`) fully removed, including the operator (#137).
+- **Alerting:**
+  - Alertmanager routes firing alerts to Telegram; Watchdog pings a Healthchecks.io check every minute (ping URL in Vault `kv/monitoring/alertmanager-watchdog`, never in git).
+  - `blackbox` Workload (`prometheus-blackbox-exporter` chart `12.2.0`) probes public HTTPS hosts and Vault `/v1/sys/health`.
+  - ServiceMonitors/PodMonitor scrape Longhorn, Vault (unauthenticated Prometheus telemetry), cert-manager, and Sphere CNPG.
+  - `PrometheusRule/platform-alerts` covers probe failure, TLS expiry, Vault sealed, Longhorn volume/node/disk health, cert-manager renewal, and Sphere replication.
 
 ## Related
 

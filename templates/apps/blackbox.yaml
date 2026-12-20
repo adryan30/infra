@@ -1,0 +1,78 @@
+{{- if eq (include "workload.enabled" (dict "root" . "name" "blackbox")) "true" }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: blackbox
+  namespace: argocd
+  finalizers:
+    {{- include "workload.finalizers" . | nindent 4 }}
+  labels:
+    name: blackbox
+spec:
+  project: default
+  source:
+    repoURL: oci://ghcr.io/prometheus-community/charts/prometheus-blackbox-exporter
+    targetRevision: 12.2.0
+    path: .
+    helm:
+      valuesObject:
+        fullnameOverride: blackbox
+        nameOverride: blackbox
+        # No live p95 yet (new component). 10m matches other small platform
+        # pieces and stays well under ADR 0008's default chart-request waste.
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+        podAnnotations:
+          sidecar.istio.io/inject: "false"
+        config:
+          modules:
+            http_2xx:
+              prober: http
+              timeout: 10s
+              http:
+                follow_redirects: false
+                preferred_ip_protocol: ip4
+                valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+                valid_status_codes: [200, 201, 202, 204, 301, 302, 303, 307, 308]
+            http_401:
+              prober: http
+              timeout: 10s
+              http:
+                follow_redirects: false
+                preferred_ip_protocol: ip4
+                valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+                valid_status_codes: [401]
+            http_404:
+              prober: http
+              timeout: 10s
+              http:
+                follow_redirects: false
+                preferred_ip_protocol: ip4
+                valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+                valid_status_codes: [404]
+            http_415:
+              prober: http
+              timeout: 10s
+              http:
+                follow_redirects: false
+                preferred_ip_protocol: ip4
+                valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+                valid_status_codes: [415]
+            http_vault_unsealed:
+              prober: http
+              timeout: 10s
+              http:
+                follow_redirects: false
+                preferred_ip_protocol: ip4
+                valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+                valid_status_codes: [200]
+
+  destination:
+    server: {{ include "workload.destinationServer" . }}
+    namespace: monitoring
+
+  {{- include "workload.syncPolicy" (dict "profile" "platform") | nindent 2 }}
+  revisionHistoryLimit: {{ include "workload.revisionHistoryLimit" . }}
+{{- end }}
