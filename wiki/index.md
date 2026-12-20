@@ -4,7 +4,7 @@
 
 ## Entities
 
-- [[shardblade-cluster]] — OCI k3s cluster (`shardblade-001/002`), single public repo layout (`bootstrap/` + root App-of-apps), Argo CD Sync, Sphere Postgres, and Longhorn.
+- [[shardblade-cluster]] — OCI k3s cluster (`shardblade-001/002`), single public repo layout (`bootstrap/` + root App-of-apps), Argo CD Sync, Sphere Postgres, Longhorn HA/snapshots, Istio `1.30.10`, and CoreDNS HA (updated 2026-12-20).
 - [[vault-and-eso]] — HashiCorp Vault (`https://vault.adryan.me`) + ESO Kubernetes auth (`eso` / `eso-kv-read`), operator OIDC login, no port-forward.
 - [[netbird-control-plane]] — Self-hosted NetBird control plane (`netbirdio/helms` + Keycloak OIDC, relay-only TCP/443) paired with `adryan30/homelab`'s exit-node home peer.
 - [[inbox-zero-workload]] — `inbox.adryan.me` Workload using app-native Google OAuth + `AUTH_ALLOWED_EMAILS` (no mesh oauth2-proxy), Sphere Postgres, and Workload-local Redis.
@@ -12,7 +12,7 @@
 ## Concepts
 
 - [[workload-architecture]] — Hybrid Application shell helpers (ADR-0002), fail-closed enablement registry & companion gating (ADR-0003), and multi-source Workload packs under `workloads/<name>/` (ADR-0006).
-- [[pins-and-sizing-policy]] — Renovate Pin bumps vs Argo Sync vs Floats (ADR-0004) and Prometheus p95 CPU request sizing (1.3–1.5× standard, ≥2× auth/storage-critical; ADR-0008).
+- [[pins-and-sizing-policy]] — Renovate Pin bumps vs Argo Sync vs Floats (ADR-0004), `securo` lockstep regex manager, and Prometheus p95 CPU sizing incl. Istio/securo baselines (ADR-0008; updated 2026-12-20).
 
 ## Sources
 

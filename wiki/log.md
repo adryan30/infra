@@ -7,3 +7,8 @@
 - Seeded initial entity & concept pages from `CONTEXT.md`, `docs/adr/0001`–`0008`, and `docs/agents/vault.md`: `[[shardblade-cluster]]`, `[[vault-and-eso]]`, `[[netbird-control-plane]]`, `[[inbox-zero-workload]]`, `[[workload-architecture]]`, `[[pins-and-sizing-policy]]`.
 - Seeded distilled source summaries from `docs/research/`: `[[source-vault-auto-unseal]]`, `[[source-rclone-drive-csi]]`, `[[source-bjw-s-app-template]]`.
 - Added `scripts/wiki-lint.py`, Claude Code hooks (`.claude/settings.json` + `.claude/hooks/`), Git pre-commit hook (`.githooks/pre-commit`), and `.helmignore` exclusions.
+
+## [2026-12-20] update | Record cluster hardening, sizing, and pin updates
+- Updated `[[shardblade-cluster]]` (`updated: 2026-12-20`) with node containerd relocation/mounts/journald cap and Docker removal on `shardblade-001`, Istio `1.30.10` repo migration/HA/sizing, CoreDNS HPA, Longhorn over-provisioning/2× critical volumes/`daily-snapshot` & `daily-trim` RecurringJobs (Prometheus TSDB opted out of snapshots), `netbird-operator` `0.10.0` webhook namespace exclusions, platform/workload Pin updates (`cert-manager` `v1.22.0` SSA, `securo` `v0.27.0`, `vault` chart `0.35.0` / binary `1.20.4`, `fluxer` `2026.1220.24258`, `lavalink` `4.3.0-alpine`, `t3code` `v0.28.19` with kubectl RBAC), PgAdmin/Crunchy PGO removal, and CI (`tests/*/*.py` + `wiki-lint.py`).
+- Updated `[[pins-and-sizing-policy]]` (`updated: 2026-12-20`) with Istio sidecar `15m`, `istiod` `512Mi`, `securo` `15m` sizing updates and the `securo` lockstep Renovate custom regex manager.
+- Refreshed `wiki/index.md` catalog summaries for `[[shardblade-cluster]]` and `[[pins-and-sizing-policy]]`.
