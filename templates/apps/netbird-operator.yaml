@@ -28,6 +28,24 @@ spec:
             resources:
               requests:
                 cpu: 10m
+          # Exclude platform/storage namespaces so a netbird-operator outage
+          # (failurePolicy: Fail) cannot block core pods or Longhorn share-managers.
+          webhook:
+            namespaceSelectors:
+              - key: kubernetes.io/metadata.name
+                operator: NotIn
+                values:
+                  - kube-system
+                  - longhorn
+                  - istio-system
+                  - istio-ingress
+                  - monitoring
+                  - storage
+                  - operators
+                  - cert-manager
+                  - argocd
+                  - vault
+                  - olm
     - repoURL: git@github.com:adryan30/infra.git
       targetRevision: HEAD
       path: workloads/netbird
