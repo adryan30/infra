@@ -53,6 +53,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - Sizing: `global.proxy.resources.requests.cpu: 15m`, `istiod` memory request `512Mi`, `istio-cni` CPU `10m` (see [[pins-and-sizing-policy]]).
 - **CoreDNS HA:** `HorizontalPodAutoscaler` `coredns` (`minReplicas: 2`, `maxReplicas: 4`).
 - **Longhorn:**
+  - Chart Pin `v1.11.2` (`templates/apps/longhorn.yaml`). First stepped upgrade from `v1.10.0` toward issue #238; `v1.11.3` needs Kubernetes `>= v1.34` and this cluster is still k3s `v1.33.5`. Replica count `1`, gzip backup default, B2 `BackupTarget`, instance-manager CPU `6%`, and over-provisioning `150` stay as GitOps values. Renovate still proposes Longhorn patches only.
   - `storageOverProvisioningPercentage: "150"`.
   - 6 critical volumes on 2× replication: `vault`, `grafana`, `netbird-management`, `securo-redis-master`, `t3code-home`, `t3code-workspace`.
   - GitOps `RecurringJob/daily-snapshot` (`03:00Z`, `retain: 3`) and `RecurringJob/daily-trim` (`02:00Z`).
