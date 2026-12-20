@@ -20,6 +20,9 @@ sources:
   - templates/monitoring/rules/platform.yaml
   - docs/agents/backups.md
   - docs/agents/pvc-rightsizing.md
+  - docs/research/olm-cnpg-kiali.md
+  - templates/operators/cnpg.yaml
+  - templates/operators/kiali-operator.yaml
 ---
 
 # Shardblade Cluster
@@ -33,8 +36,8 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
 - **CI checks (`.github/workflows/ci.yaml`):** Validates `helm template . --debug`, runs the full `tests/*/*.py` contract test suite, and runs `python3 scripts/wiki-lint.py`.
 - **Workload architecture:** See [[workload-architecture]] for Application shell helpers, enablement registry, and Workload packs (`workloads/<name>/`).
 - **Platform services:**
-  - **Sphere:** Shared CloudNativePG Postgres cluster owning roles, Databases, and password material (Workloads only consume projected credentials).
-  - **Secrets:** [[vault-and-eso]] (`https://vault.adryan.me` + ESO Kubernetes auth).
+  - **Sphere:** Shared CloudNativePG Postgres cluster owning roles, Databases, and password material (Workloads only consume projected credentials). The CloudNativePG operator is still installed via leftover OLM ([[source-olm-cnpg-kiali]]).
+  - **Secrets:** [[vault-and-eso]] (`https://vault.adryan.me` + ESO Kubernetes auth; live seal `ocikms`).
   - **Networking / VPN:** Istio gateway + Keycloak OIDC + [[netbird-control-plane]] (with home-network exit node managed separately in `adryan30/homelab`).
   - **Storage & mounts:** Longhorn PVCs + Google Drive CSI research ([[source-rclone-drive-csi]]).
   - **Monitoring:** kube-prometheus-stack with Telegram Alertmanager; blackbox HTTPS probes; Watchdog heartbeat to Healthchecks.io; scrapes and alerts for Longhorn, Vault, cert-manager, and Sphere.
@@ -71,6 +74,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - `t3code` `v0.28.19` with kubectl RBAC.
   - PgAdmin and Crunchy PGO (including CRDs) removed.
   - Stoat and its dedicated Percona MongoDB (`storage/stoat-rs0`) fully removed, including the operator (#137).
+  - **OLM leftover:** namespace `olm` still runs catalog-operator, olm-operator, packageserver, and OperatorHub catalog for CloudNativePG `1.31.0` and Kiali Operator `2.36.0` (~408–490Mi). Keep OLM until a dedicated Helm/manifest migration; ripping Subscriptions would delete those operators ([[source-olm-cnpg-kiali]]).
 - **Alerting:**
   - Alertmanager runs 2 replicas (kube-prometheus-stack `89.2.4` gossip HA + preferred hostname anti-affinity). Each replica still mounts the Telegram and Watchdog Secrets. Watchdog pings a Healthchecks.io check every minute (ping URL in Vault `kv/monitoring/alertmanager-watchdog`, never in git).
   - Left single-replica on purpose: Vault (`storage=file`, not Raft), Prometheus (RWO Longhorn PVC), and Keycloak (cloudpirates chart `0.24.2` does not declare JGroups `7800`/`57800`, and the `keycloak` namespace injects Istio sidecars with JGroups mTLS).
@@ -88,3 +92,4 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
 - [[inbox-zero-workload]]
 - [[source-bjw-s-app-template]]
 - [[source-rclone-drive-csi]]
+- [[source-olm-cnpg-kiali]]

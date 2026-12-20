@@ -6,11 +6,12 @@ updated: 2026-12-20
 sources:
   - docs/agents/vault.md
   - docs/research/vault-auto-unseal.md
+  - templates/apps/vault.yaml
 ---
 
 # Vault & ESO
 
-In-cluster HashiCorp Vault deployment on [[shardblade-cluster]], serving as the central KV v2 secrets store (`kv`) for both cluster Workloads and the companion `adryan30/homelab` repo.
+In-cluster HashiCorp Vault deployment on [[shardblade-cluster]], serving as the central KV v2 secrets store (`kv`) for both cluster Workloads and the companion `adryan30/homelab` repo. Live seal type is **`ocikms`** auto-unseal with Shamir recovery keys.
 
 ## Access Paths
 
@@ -21,7 +22,7 @@ In-cluster HashiCorp Vault deployment on [[shardblade-cluster]], serving as the 
 
 ## Seal & Availability Notes
 
-- Single replica `vault-0` with `storage=file` on Longhorn PVC; auto-unseal trade-offs and OSS backends (such as `ocikms` on OCI) are documented in [[source-vault-auto-unseal]].
+- Single replica `vault-0` with `storage=file` on Longhorn PVC. Live seal is **`ocikms`** (OCI KMS auto-unseal, API-key auth via Secret `vault-oci-kms` from `bootstrap/kms`); Shamir keys are **recovery** keys only. Backend comparison and the completed Shamir migration path are in [[source-vault-auto-unseal]]. Recovery keys and KMS credentials stay out of git.
 - Treated as auth/storage-critical under [[pins-and-sizing-policy]] (≥2× CPU request headroom).
 - Prometheus scrapes Vault with listener `unauthenticated_metrics_access` and `serverTelemetry.serviceMonitor`; blackbox also probes `https://vault.adryan.me/v1/sys/health` so a sealed Vault pages even if metrics disappear.
 
