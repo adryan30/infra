@@ -33,9 +33,8 @@ spec:
           mode: bundled
           expose: hostPort
           # Pinned to shardblade-001 (144.22.177.60, grey-cloud *.adryan.me
-          # origin) matching teamspeak and previously stoat-livekit, so voice
-          # clients connect directly to TCP 7881 / UDP 7882 without relying on
-          # STUN discovery.
+          # origin), matching teamspeak, so voice clients connect directly
+          # to TCP 7881 / UDP 7882 without relying on STUN discovery.
           publicIP: "144.22.177.60"
         nodeSelector:
           kubernetes.io/hostname: shardblade-001

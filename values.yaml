@@ -220,15 +220,6 @@ workloads:
         backend:
           host: shardblade.shardblade.svc.cluster.local
           port: 8080
-  stoat:
-    # Disabled in favor of Fluxer (Terceira Guilda), also freeing hostNetwork
-    # TCP 7881 on shardblade-001 for Fluxer's bundled LiveKit (#137).
-    enabled: false
-    # Path-based routing across multiple backend Services (api/events/autumn/
-    # january/gifbox/livekit/voice-ingress/web) — the generic single-backend
-    # VirtualService helper can't express this. See
-    # templates/istio/virtualservices/stoat.yaml for the hand-written VS.
-    ingress: []
   storyteller:
     enabled: true
     # /fonts/ is routed to the storyteller-fonts static server — the generic

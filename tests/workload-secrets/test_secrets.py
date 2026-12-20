@@ -72,18 +72,14 @@ def test_reenable_restores_externalsecrets() -> None:
     default_secrets = external_secrets(render())
     assert "inbox-zero-db" not in default_secrets
     assert "inbox-zero-secret" not in default_secrets
-    assert "stoat-config" not in default_secrets
 
     docs = render(
         "--set",
         "workloads.inbox-zero.enabled=true",
-        "--set",
-        "workloads.stoat.enabled=true",
     )
     secrets = external_secrets(docs)
     assert "inbox-zero-db" in secrets
     assert "inbox-zero-secret" in secrets
-    assert "stoat-config" in secrets
     assert "botato-env" in secrets
     assert "botato" in applications(docs)
 
