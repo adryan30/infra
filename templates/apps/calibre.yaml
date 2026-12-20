@@ -67,19 +67,19 @@ spec:
               - path: /config
           ingest:
             accessMode: ReadWriteOnce
-            size: 4Gi
+            size: 1Gi
             type: persistentVolumeClaim
             globalMounts:
               - path: /cwa-book-ingest
           library:
             accessMode: ReadWriteOnce
-            size: 20Gi
+            size: 5Gi
             type: persistentVolumeClaim
             globalMounts:
               - path: /calibre-library
           plugins:
             accessMode: ReadWriteOnce
-            size: 10Gi
+            size: 1Gi
             type: persistentVolumeClaim
             globalMounts:
               - path: /config/.config/calibre/plugins

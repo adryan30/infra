@@ -35,7 +35,7 @@ spec:
               storageClass: "longhorn-low"
               backupDir:
                 enabled: true
-                Size: 10Gi
+                Size: 5Gi
         minecraftServer:
           eula: "TRUE"
           version: "1.21.11"
@@ -65,7 +65,7 @@ spec:
           storageClass: "longhorn-low"
           dataDir:
             enabled: true
-            Size: 10Gi
+            Size: 5Gi
 
   destination:
     server: {{ include "workload.destinationServer" . }}

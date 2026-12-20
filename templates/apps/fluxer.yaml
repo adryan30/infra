@@ -39,7 +39,7 @@ spec:
         nodeSelector:
           kubernetes.io/hostname: shardblade-001
         persistence:
-          size: 20Gi
+          size: 2Gi
         # Bundled PostgreSQL is bypassed via Sphere (postgres.externalSecret),
         # lowering in-pod baseline memory while keeping the chart's 3Gi limit
         # for voice, search, and media handling. CPU request starts conservative
