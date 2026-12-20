@@ -129,6 +129,8 @@ def test_disabled_workload_omits_consumer_sphere_credentials() -> None:
     assert "streaming" not in apps
     assert "riven-db-credentials" not in secrets
     assert "zilean-db-credentials" not in secrets
+    assert "riven-user" not in secrets
+    assert "zilean-user" not in secrets
 
     disabled = render("--set", "workloads.keycloak.enabled=false")
     assert "keycloak" not in applications(disabled)
@@ -161,22 +163,22 @@ def test_sphere_owned_material_survives_workload_disablement() -> None:
     dbs = databases(docs)
     sphere_clusters = clusters(docs)
 
-    # Sphere password ExternalSecrets + push stay
-    assert "riven-user" in secrets
-    assert "zilean-user" in secrets
+    # Sphere password ExternalSecrets + push stay for remaining roles
     assert "keycloak-user" in secrets
     assert "botato-user" in secrets
-    assert "riven-user-pushsecret" in pushes
-    assert "zilean-user-pushsecret" in pushes
     assert "keycloak-user-pushsecret" in pushes
     assert "botato-user-pushsecret" in pushes
+    assert "riven-user" not in secrets
+    assert "zilean-user" not in secrets
+    assert "riven-user-pushsecret" not in pushes
+    assert "zilean-user-pushsecret" not in pushes
 
-    # Sphere Cluster + Databases stay
+    # Sphere Cluster + remaining Databases stay; retired streaming DBs are gone
     assert "sphere" in sphere_clusters
-    assert "riven-db" in dbs
-    assert "zilean-db" in dbs
     assert "keycloak-db" in dbs
     assert "botato-db" in dbs
+    assert "riven-db" not in dbs
+    assert "zilean-db" not in dbs
 
     # Consumer projections still omitted
     assert "riven-db-credentials" not in secrets
@@ -279,16 +281,14 @@ def test_sphere_password_uri_fields_use_urlquery() -> None:
 
 
 def test_sphere_password_pack_preserves_role_dialects() -> None:
-    """Pack keeps per-role fqdn-uri dialects and zilean shortHost."""
+    """Pack keeps the default postgresql fqdn-uri dialect for remaining roles."""
     docs = render()
     secrets = external_secrets(docs)
 
-    riven = secrets["riven-user"]["spec"]["target"]["template"]["data"]["fqdn-uri"]
-    assert riven.startswith("postgresql+psycopg2://"), riven
-
-    zilean = secrets["zilean-user"]["spec"]["target"]["template"]["data"]
-    assert zilean["fqdn-uri"].startswith("Host="), zilean["fqdn-uri"]
-    assert "sphere-rw.default" in zilean["uri"], zilean["uri"]
+    keycloak = secrets["keycloak-user"]["spec"]["target"]["template"]["data"]["fqdn-uri"]
+    assert keycloak.startswith("postgresql://"), keycloak
+    assert "riven-user" not in secrets
+    assert "zilean-user" not in secrets
 
     app = secrets["app-user"]["spec"]["target"]
     assert app.get("creationPolicy") == "Merge"

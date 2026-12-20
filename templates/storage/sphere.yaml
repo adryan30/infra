@@ -18,22 +18,6 @@ spec:
         login: true
         passwordSecret:
           name: sphere-keycloak
-      # Retired streaming roles (#239). Drop the databases first, then the
-      # roles; password ExternalSecrets stay until a follow-up removes the
-      # leftover declarations. CNPG will not DROP ROLE while the role still
-      # owns objects.
-      - name: riven
-        ensure: absent
-        createdb: false
-        login: true
-        passwordSecret:
-          name: sphere-riven
-      - name: zilean
-        ensure: absent
-        createdb: false
-        login: true
-        passwordSecret:
-          name: sphere-zilean
       - name: botato
         createdb: false
         login: true
@@ -73,41 +57,6 @@ spec:
   schemas:
     - name: keycloak
       owner: keycloak
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata:
-  name: riven-db
-  namespace: storage
-spec:
-  name: riven
-  owner: riven
-  cluster:
-    name: sphere
-  # Default reclaim is retain, so pruning this CR would leave the Postgres
-  # database behind. Drop it declaratively, then delete the CR in a follow-up.
-  ensure: absent
-  databaseReclaimPolicy: delete
-  schemas:
-    - name: riven
-      owner: riven
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata:
-  name: zilean-db
-  namespace: storage
-spec:
-  name: zilean
-  owner: zilean
-  cluster:
-    name: sphere
-  ensure: absent
-  databaseReclaimPolicy: delete
-  schemas:
-    - name: zilean
-      owner: zilean
-      ensure: absent
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
