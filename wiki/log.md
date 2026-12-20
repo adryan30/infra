@@ -44,3 +44,7 @@
 ## [2026-12-20] update | Record remaining platform CPU and Prometheus headroom
 - Updated `[[pins-and-sizing-policy]]` with Prometheus CPU `300m` / memory `4Gi` / PVC `16Gi`, Keycloak `25m`, and explicit CPU requests for reloader, Tailscale operator, Alertmanager, and Prometheus Operator.
 
+## [2026-12-20] update | Record istiod and Alertmanager HA
+- Updated `[[shardblade-cluster]]` with istiod `autoscaleMin: 2` plus preferred hostname anti-affinity, Alertmanager 2-replica gossip HA, and the remaining single-replica Vault, Prometheus, and Keycloak decisions.
+- Refreshed the `wiki/index.md` catalog summary for `[[shardblade-cluster]]`.
+
