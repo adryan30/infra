@@ -72,6 +72,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - `blackbox` Workload (`prometheus-blackbox-exporter` chart `12.2.0`) probes public HTTPS hosts and Vault `/v1/sys/health`.
   - ServiceMonitors/PodMonitor scrape Longhorn, Vault (unauthenticated Prometheus telemetry), cert-manager, and Sphere CNPG.
   - `PrometheusRule/platform-alerts` covers probe failure, TLS expiry, Vault sealed, Longhorn volume/node/disk health, cert-manager renewal, and Sphere replication.
+  - Backup alerts: Sphere WAL archive failures, Sphere last successful backup missing (26h hold past the first `04:30Z` window) or older than 36h, Longhorn BackupTarget unavailable (`longhorn_backup_target_available` from kube-state-metrics; Longhorn `1.10` has no native target metric), and Longhorn backup Error (`longhorn_backup_state == 4`) once Backup CRs exist.
 
 ## Related
 

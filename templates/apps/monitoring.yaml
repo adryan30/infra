@@ -68,6 +68,35 @@ spec:
           resources:
             requests:
               cpu: 10m
+          # Longhorn 1.10 does not export BackupTarget Prometheus metrics.
+          # Publish BackupTarget.status.available so platform-alerts can page
+          # when the B2 backup target is unavailable.
+          rbac:
+            extraRules:
+              - apiGroups: ["longhorn.io"]
+                resources: ["backuptargets"]
+                verbs: ["list", "watch"]
+          customResourceState:
+            enabled: true
+            config:
+              kind: CustomResourceStateMetrics
+              spec:
+                resources:
+                  - groupVersionKind:
+                      group: longhorn.io
+                      version: v1beta2
+                      kind: BackupTarget
+                    metricNamePrefix: longhorn
+                    labelsFromPath:
+                      name: [metadata, name]
+                      namespace: [metadata, namespace]
+                    metrics:
+                      - name: backup_target_available
+                        help: "Longhorn BackupTarget status.available (1 available, 0 unavailable)"
+                        each:
+                          type: Gauge
+                          gauge:
+                            path: [status, available]
         # shardblade-001 and shardblade-002 sit in separate OCI tenancies whose
         # VCNs both happen to use 10.0.0.0/24 -- the InternalIP the kubelet
         # Service normally scrapes is unroutable between them (colliding
