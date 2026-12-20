@@ -66,6 +66,26 @@
       ],
       "depNameTemplate": "ghcr.io/dizys/t3code-docker",
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Securo backend image Pin inside valuesObject (Helm template)",
+      "managerFilePatterns": ["/^templates\\/apps\\/securo\\.yaml$/"],
+      "matchStrings": [
+        "backend:\\n\\s+image:\\n\\s+tag:\\s+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+      ],
+      "depNameTemplate": "ghcr.io/securo-finance/securo-backend",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Securo frontend image Pin inside valuesObject (Helm template)",
+      "managerFilePatterns": ["/^templates\\/apps\\/securo\\.yaml$/"],
+      "matchStrings": [
+        "frontend:\\n\\s+image:\\n\\s+tag:\\s+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+      ],
+      "depNameTemplate": "ghcr.io/securo-finance/securo-frontend",
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [

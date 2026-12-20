@@ -18,22 +18,16 @@ spec:
     targetRevision: 1.30.10
     helm:
       valuesObject:
-        # 40m (#132): the chart's 100m default x every mesh-injected pod
-        # (63 istio-proxy sidecars cluster-wide) was the actual dominant
-        # driver of both nodes sitting at 97-98% CPU-request commitment --
-        # bigger than any single platform component's own request (#116).
-        # Confirmed live via `kubectl top pods --containers`: real usage
-        # tops out at 25m (longhorn's instance-manager sidecar, the
-        # busiest one observed), most sidecars sit at 2-10m. 40m keeps
-        # ~60% margin over that observed peak. This is a point-in-time
-        # snapshot, not a full p95 per ADR 0008 (Prometheus itself was
-        # down when this landed, see #135) -- revisit with real sidecar
-        # p95 once retention accumulates.
+        # 15m (#132, advances #116): the chart's 100m default x every
+        # mesh-injected pod was the dominant driver of CPU-request
+        # commitment. 24h Prometheus p95 shows 2.7m median / 7.5m p90
+        # across 70 mesh sidecars (ADR 0008), leaving ~2x headroom over
+        # p90 at 15m.
         global:
           proxy:
             resources:
               requests:
-                cpu: 40m
+                cpu: 15m
         pilot:
           # istiod itself (the "discovery" container) was left on the
           # istiod chart's own 500m default -- never audited by #116/ADR
@@ -46,9 +40,12 @@ spec:
           # radius than a single component). Point-in-time, not full p95
           # (same limitation noted below for the gateway) -- revisit once
           # Prometheus has a clean istiod series to query.
+          # Live istiod memory max is 242Mi vs chart default 2048Mi;
+          # 512Mi keeps >2x headroom while reclaiming 1.5 GiB RAM.
           resources:
             requests:
               cpu: 75m
+              memory: 512Mi
           cni:
             enabled: true
         platform: k3s
