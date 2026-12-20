@@ -15,7 +15,7 @@ spec:
   # ADR-0007's deferred sidecar-injection wiring, #113).
   sources:
     - repoURL: oci://ghcr.io/netbirdio/helm-charts/netbird-operator
-      targetRevision: 0.8.0
+      targetRevision: 0.10.0
       path: .
       helm:
         valuesObject:
