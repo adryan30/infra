@@ -20,3 +20,8 @@
 - Updated `[[shardblade-cluster]]` with Telegram Alertmanager, blackbox public HTTPS probes, Watchdog Healthchecks.io heartbeat, and Prometheus scrapes/alerts for Longhorn, Vault, cert-manager, and Sphere.
 - Updated `[[vault-and-eso]]` with unauthenticated Prometheus telemetry and the public Vault health probe.
 - Refreshed `wiki/index.md` catalog summaries for `[[shardblade-cluster]]` and `[[vault-and-eso]]`.
+
+## [2026-12-20] update | Record Backblaze B2 off-cluster backups
+- Updated `[[shardblade-cluster]]` with Longhorn B2 `BackupTarget` / `daily-backup` and Sphere Barman/WAL to bucket `shardblade`, plus restore notes in `docs/agents/backups.md`.
+- Updated `[[vault-and-eso]]` with backup credential path `kv/storage/b2-backups`.
+- Refreshed `wiki/index.md` catalog summaries for `[[shardblade-cluster]]` and `[[vault-and-eso]]`.
