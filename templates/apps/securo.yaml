@@ -59,9 +59,20 @@ spec:
           frontend:
             image:
               tag: "0.27.0"
+            # Chart default cpu request is 50m; 24h p95 is 2.2-3.3m (ADR 0008).
+            # Helm merges this and keeps memory request (64Mi) and limits (200m/256Mi).
+            resources:
+              requests:
+                cpu: 15m
           celeryWorker:
             # Chart default cpu request is 100m; live 5d p95 is 4.1m (ADR 0008).
             # Helm merges this and keeps memory request (256Mi) and limits.
+            resources:
+              requests:
+                cpu: 15m
+          celeryBeat:
+            # Chart default cpu request is 50m; 24h p95 is 2.2-3.3m (ADR 0008).
+            # Helm merges this and keeps memory request (64Mi) and limits (200m/256Mi).
             resources:
               requests:
                 cpu: 15m
@@ -75,6 +86,11 @@ spec:
           # Built-in MCP tool-use server for AI Agents (config.agentsEnabled above).
           mcpServer:
             enabled: true
+            # Chart default cpu request is 50m; 24h p95 is 2.2-3.3m (ADR 0008).
+            # Helm merges this and keeps memory request (128Mi) and limits (300m/256Mi).
+            resources:
+              requests:
+                cpu: 15m
           # attachments is mounted by backend+worker+beat unconditionally, and
           # agentKnowledge/agentEmbeddingModels by all four (agentsEnabled)
           # components — Longhorn RWO can only attach one node at a time, and
