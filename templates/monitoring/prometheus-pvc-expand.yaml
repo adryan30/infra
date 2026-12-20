@@ -1,0 +1,93 @@
+{{- if eq (include "workload.enabled" (dict "root" . "name" "monitoring")) "true" }}
+# Prometheus Operator does not expand an existing PVC when
+# spec.storage.volumeClaimTemplate grows: Kubernetes treats StatefulSet
+# volumeClaimTemplates as immutable, so the operator recreates the
+# StatefulSet and leaves the bound claim at its old size. Longhorn's
+# default StorageClass allows expansion, so patch the live Prometheus
+# PVC to the size declared in templates/apps/monitoring.yaml.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus-pvc-expand
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: prometheus-pvc-expand
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+rules:
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus-pvc-expand
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: prometheus-pvc-expand
+subjects:
+  - kind: ServiceAccount
+    name: prometheus-pvc-expand
+    namespace: monitoring
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: prometheus-pvc-expand
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          serviceAccountName: prometheus-pvc-expand
+          restartPolicy: Never
+          containers:
+            - name: expand
+              image: alpine/k8s:1.33.5
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  desired=16Gi
+                  pvc="$(kubectl -n monitoring get pvc -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | grep '^prometheus-monitoring-prometheus-db-' | head -n 1)"
+                  current="$(kubectl -n monitoring get pvc "$pvc" -o jsonpath='{.spec.resources.requests.storage}')"
+                  echo "prometheus PVC $pvc current=$current desired=$desired"
+                  if [ "$current" = "$desired" ]; then
+                    echo "already at desired size"
+                    exit 0
+                  fi
+                  case "$current" in
+                    8Gi|8G)
+                      kubectl -n monitoring patch pvc "$pvc" --type merge \
+                        -p "{\"spec\":{\"resources\":{\"requests\":{\"storage\":\"${desired}\"}}}}"
+                      ;;
+                    *)
+                      echo "refusing to change unexpected PVC size $current" >&2
+                      exit 1
+                      ;;
+                  esac
+              resources:
+                requests:
+                  cpu: 1m
+                  memory: 32Mi
+{{- end }}

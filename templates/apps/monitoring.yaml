@@ -32,10 +32,12 @@ spec:
             serviceMonitorSelectorNilUsesHelmValues: false
             resources:
               requests:
-                # 600m, sized from live 5d p95 per ADR 0008: p95 is 426m,
-                # x1.4 ≈ 600m (standard non-critical multiplier). Was 280m
-                # (previously sized from ~195m p95).
-                cpu: 600m
+                # 300m, sized from live 7d p95 per ADR 0008: p95 is 204m,
+                # x1.5 = 306m (standard multiplier; 7d max was 293m). Was
+                # 600m (previously sized from a 426m p95 that has since fallen).
+                cpu: 300m
+                # 4Gi, above live 7d working-set p95 1.99Gi and max 2.76Gi.
+                memory: 4Gi
             # Chart default is emptyDir -- every pod restart/reschedule wiped
             # all retention, resetting the p95 data #135 depends on to zero.
             # Found while recovering from the #132 incident: Prometheus was
@@ -43,16 +45,14 @@ spec:
             # matching monitoring-grafana's existing PVC below (no explicit
             # storageClassName, inherits the cluster default).
             #
-            # 8Gi is a starting-point guess, not a measured size (can't
-            # measure this cluster's own TSDB growth without persistent
-            # storage existing first) -- retentionSize below caps usage at
-            # 7GB, under the PVC, so hitting the ceiling degrades to
-            # dropping oldest samples early rather than crash-looping on a
-            # full disk (which would reproduce the #132 failure via disk
-            # exhaustion instead of pod eviction). Revisit both once real
-            # usage over a full 10d retention window is observable.
+            # Live 8Gi PVC is ~82% full (7d max 93%). Longhorn allows volume
+            # expansion, so grow to 16Gi. retentionSize stays below the PVC so
+            # hitting the cap drops oldest samples instead of filling the disk.
+            # Existing PVCs are expanded by templates/monitoring/prometheus-pvc-expand.yaml
+            # because Prometheus Operator recreates the StatefulSet on storage
+            # changes and does not resize the bound claim.
             retention: 10d
-            retentionSize: 7GB
+            retentionSize: 12GB
             storageSpec:
               volumeClaimTemplate:
                 metadata:
@@ -63,7 +63,7 @@ spec:
                   accessModes: ["ReadWriteOnce"]
                   resources:
                     requests:
-                      storage: 8Gi
+                      storage: 16Gi
         kube-state-metrics:
           resources:
             requests:
@@ -97,6 +97,12 @@ spec:
                           type: Gauge
                           gauge:
                             path: [status, available]
+        prometheusOperator:
+          resources:
+            requests:
+              # 5m from live 7d p95 3.2m x1.5 (ADR 0008 standard). Chart default
+              # left the operator with an empty CPU request.
+              cpu: 5m
         # shardblade-001 and shardblade-002 sit in separate OCI tenancies whose
         # VCNs both happen to use 10.0.0.0/24 -- the InternalIP the kubelet
         # Service normally scrapes is unroutable between them (colliding
@@ -184,6 +190,14 @@ spec:
             secrets:
               - alertmanager-telegram
               - alertmanager-watchdog
+            resources:
+              requests:
+                # 2m from live p95 0.5m over the 1.2d of cadvisor history
+                # currently available (ADR 0008 standard, rounded up). Keep the
+                # operator default 200Mi memory request that an otherwise empty
+                # resources block currently receives.
+                cpu: 2m
+                memory: 200Mi
           config:
             global:
               resolve_timeout: 5m

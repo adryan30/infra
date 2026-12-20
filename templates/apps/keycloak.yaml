@@ -41,6 +41,9 @@ spec:
           stack: ispn
         resources:
           requests:
+            # 25m already clears ADR 0008's auth-critical >=2x margin over
+            # live 7d p95 5.3m. Startup bursts reach ~306m and are left
+            # uncapped (no CPU limit).
             cpu: 25m
             memory: 1Gi
           limits:

@@ -41,3 +41,6 @@
 - Updated `[[shardblade-cluster]]` with `PrometheusRule/platform-alerts` coverage for Sphere WAL archive failures, stale or missing Sphere backups, Longhorn BackupTarget availability via kube-state-metrics, and Longhorn backup Error state.
 - Refreshed `wiki/index.md` catalog summary for `[[shardblade-cluster]]`.
 
+## [2026-12-20] update | Record remaining platform CPU and Prometheus headroom
+- Updated `[[pins-and-sizing-policy]]` with Prometheus CPU `300m` / memory `4Gi` / PVC `16Gi`, Keycloak `25m`, and explicit CPU requests for reloader, Tailscale operator, Alertmanager, and Prometheus Operator.
+
