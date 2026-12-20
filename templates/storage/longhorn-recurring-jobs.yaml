@@ -11,3 +11,17 @@ spec:
   concurrency: 2
   groups:
     - default
+---
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: daily-trim
+  namespace: longhorn
+spec:
+  name: daily-trim
+  task: filesystem-trim
+  cron: "0 2 * * *"
+  retain: 0
+  concurrency: 2
+  groups:
+    - default
