@@ -15,3 +15,8 @@
 
 ## [2026-12-20] update | Record Stoat and Percona MongoDB removal
 - Updated `[[shardblade-cluster]]` (`updated: 2026-12-20`) with full Stoat teardown, including the leftover `storage/stoat-rs0` MongoDB, Percona operator, and related secrets (#137).
+
+## [2026-12-20] update | Record platform alerting additions
+- Updated `[[shardblade-cluster]]` with Telegram Alertmanager, blackbox public HTTPS probes, Watchdog Healthchecks.io heartbeat, and Prometheus scrapes/alerts for Longhorn, Vault, cert-manager, and Sphere.
+- Updated `[[vault-and-eso]]` with unauthenticated Prometheus telemetry and the public Vault health probe.
+- Refreshed `wiki/index.md` catalog summaries for `[[shardblade-cluster]]` and `[[vault-and-eso]]`.

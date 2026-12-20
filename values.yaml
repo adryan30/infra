@@ -20,6 +20,9 @@ platform:
         - /api/badge
 
 workloads:
+  blackbox:
+    enabled: true
+    ingress: []
   botato:
     enabled: true
     ingress: []

@@ -1,0 +1,193 @@
+{{- if eq (include "workload.enabled" (dict "root" . "name" "monitoring")) "true" }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: public-https
+      rules:
+        - alert: PublicHTTPSProbeFailed
+          expr: probe_success{job=~"public-https.*"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: '{{`Public HTTPS probe failed for {{ $labels.instance }}`}}'
+            description: '{{`Blackbox probe {{ $labels.job }} has failed for {{ $labels.instance }} for 5 minutes.`}}'
+        - alert: PublicHTTPSCertExpiringSoon
+          expr: (probe_ssl_earliest_cert_expiry{job=~"public-https.*|vault-health"} - time() < 86400 * 14) and probe_success{job=~"public-https.*|vault-health"} == 1
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{`TLS certificate for {{ $labels.instance }} expires in less than 14 days`}}'
+            description: '{{`The earliest certificate on {{ $labels.instance }} expires in {{ $value | humanizeDuration }}.`}}'
+        - alert: PublicHTTPSCertExpiryCritical
+          expr: (probe_ssl_earliest_cert_expiry{job=~"public-https.*|vault-health"} - time() < 86400 * 7) and probe_success{job=~"public-https.*|vault-health"} == 1
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: '{{`TLS certificate for {{ $labels.instance }} expires in less than 7 days`}}'
+            description: '{{`The earliest certificate on {{ $labels.instance }} expires in {{ $value | humanizeDuration }}.`}}'
+        - alert: BlackboxExporterDown
+          expr: absent(up{job="blackbox"} == 1)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Blackbox exporter is not being scraped
+            description: Prometheus has no healthy blackbox exporter target, so public HTTPS probes cannot run.
+
+    - name: vault
+      rules:
+        - alert: VaultSealedOrUnhealthy
+          expr: probe_success{job="vault-health"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: Vault health probe failed
+            description: https://vault.adryan.me/v1/sys/health did not return 200. Vault may be sealed, uninitialized, or unreachable.
+        - alert: VaultMetricsMissing
+          expr: absent(vault_core_unsealed)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Vault Prometheus metrics are missing
+            description: vault_core_unsealed is absent. Check Vault telemetry and the Vault ServiceMonitor.
+        - alert: VaultSealed
+          expr: vault_core_unsealed == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: Vault reports sealed
+            description: vault_core_unsealed is 0. Auto-unseal should recover this; check vault-0 and OCI KMS.
+
+    - name: longhorn
+      rules:
+        - alert: LonghornMetricsMissing
+          expr: absent(longhorn_volume_robustness)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn metrics are missing
+            description: longhorn_volume_robustness is absent. Check the Longhorn ServiceMonitor.
+        - alert: LonghornVolumeDegraded
+          expr: longhorn_volume_robustness == 2
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{`Longhorn volume {{ $labels.volume }} is degraded`}}'
+            description: '{{`Volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is degraded (robustness 2).`}}'
+        - alert: LonghornVolumeFaulted
+          expr: longhorn_volume_robustness == 3
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: '{{`Longhorn volume {{ $labels.volume }} is faulted`}}'
+            description: '{{`Volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is faulted (robustness 3).`}}'
+        - alert: LonghornNodeNotReady
+          expr: longhorn_node_status{condition="ready"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: '{{`Longhorn node {{ $labels.node }} is not ready`}}'
+            description: '{{`Longhorn reports node {{ $labels.node }} as not ready.`}}'
+        - alert: LonghornDiskNotReady
+          expr: longhorn_disk_status{condition="ready"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: '{{`Longhorn disk {{ $labels.disk }} on {{ $labels.node }} is not ready`}}'
+            description: '{{`Longhorn reports disk {{ $labels.disk }} on {{ $labels.node }} as not ready.`}}'
+
+    - name: cert-manager
+      rules:
+        - alert: CertManagerMetricsMissing
+          expr: absent(certmanager_certificate_ready_status)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: cert-manager certificate metrics are missing
+            description: certmanager_certificate_ready_status is absent. Check the cert-manager ServiceMonitor.
+        - alert: CertManagerCertificateNotReady
+          expr: certmanager_certificate_ready_status{condition="False"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{`Certificate {{ $labels.namespace }}/{{ $labels.name }} is not ready`}}'
+            description: '{{`cert-manager reports Ready=False for {{ $labels.namespace }}/{{ $labels.name }} (issuer {{ $labels.issuer_name }}).`}}'
+        - alert: CertManagerCertificateExpiringSoon
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time() < 86400 * 14) and certmanager_certificate_expiration_timestamp_seconds > 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{`Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 14 days`}}'
+            description: '{{`Certificate {{ $labels.namespace }}/{{ $labels.name }} has {{ $value | humanizeDuration }} remaining.`}}'
+        - alert: CertManagerCertificateExpiryCritical
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time() < 86400 * 7) and certmanager_certificate_expiration_timestamp_seconds > 0
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: '{{`Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 7 days`}}'
+            description: '{{`Certificate {{ $labels.namespace }}/{{ $labels.name }} has {{ $value | humanizeDuration }} remaining.`}}'
+
+    - name: sphere
+      rules:
+        - alert: SphereMetricsMissing
+          expr: absent(cnpg_collector_up{namespace="storage"})
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Sphere CNPG metrics are missing
+            description: cnpg_collector_up for cluster sphere is absent. Check the Sphere PodMonitor.
+        - alert: SpherePostgresDown
+          expr: cnpg_collector_up{namespace="storage"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: '{{`Sphere Postgres collector is down on {{ $labels.pod }}`}}'
+            description: '{{`CloudNativePG reports PostgreSQL down on {{ $labels.pod }}.`}}'
+        - alert: SphereReplicationLag
+          expr: cnpg_pg_replication_lag{namespace="storage"} > 300
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{`Sphere replica {{ $labels.pod }} is lagging`}}'
+            description: '{{`Replication lag on {{ $labels.pod }} is {{ $value }} seconds.`}}'
+        - alert: SphereNoStreamingReplica
+          expr: max(cnpg_pg_replication_streaming_replicas{namespace="storage"}) < 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Sphere has no streaming replica
+            description: The Sphere primary reports fewer than one streaming replica.
+        - alert: SphereReplicaNotReceivingWAL
+          expr: cnpg_pg_replication_in_recovery{namespace="storage"} > cnpg_pg_replication_is_wal_receiver_up{namespace="storage"}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{`Sphere replica {{ $labels.pod }} is not receiving WAL`}}'
+            description: '{{`{{ $labels.pod }} is in recovery but the WAL receiver is down.`}}'
+{{- end }}

@@ -29,6 +29,10 @@ spec:
           resources:
             requests:
               cpu: 5m
+        prometheus:
+          servicemonitor:
+            enabled: true
+            interval: 30s
 
   destination:
     server: {{ include "workload.destinationServer" . }}

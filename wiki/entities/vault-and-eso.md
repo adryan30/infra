@@ -2,7 +2,7 @@
 title: Vault & ESO
 type: entity
 tags: [vault, eso, secrets, security, oidc]
-updated: 2026-12-09
+updated: 2026-12-20
 sources:
   - docs/agents/vault.md
   - docs/research/vault-auto-unseal.md
@@ -22,6 +22,7 @@ In-cluster HashiCorp Vault deployment on [[shardblade-cluster]], serving as the 
 
 - Single replica `vault-0` with `storage=file` on Longhorn PVC; auto-unseal trade-offs and OSS backends (such as `ocikms` on OCI) are documented in [[source-vault-auto-unseal]].
 - Treated as auth/storage-critical under [[pins-and-sizing-policy]] (≥2× CPU request headroom).
+- Prometheus scrapes Vault with listener `unauthenticated_metrics_access` and `serverTelemetry.serviceMonitor`; blackbox also probes `https://vault.adryan.me/v1/sys/health` so a sealed Vault pages even if metrics disappear.
 
 ## Related
 

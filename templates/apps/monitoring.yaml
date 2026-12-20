@@ -140,14 +140,17 @@ spec:
               - ReadWriteOnce
             size: 5Gi
         # Telegram credentials live in Vault (`kv/monitoring/alertmanager-telegram`)
-        # and are projected by ExternalSecret `alertmanager-telegram`. Mount the
-        # Secret so Alertmanager can read bot_token/chat_id from files; never put
-        # those values in git. Watchdog stays on the null receiver (it fires
-        # continuously as a dead-man's switch).
+        # and are projected by ExternalSecret `alertmanager-telegram`. The
+        # Watchdog heartbeat ping URL lives in `kv/monitoring/alertmanager-watchdog`
+        # and is projected by ExternalSecret `alertmanager-watchdog`. Mount both
+        # Secrets so Alertmanager can read credentials from files; never put
+        # those values in git. Watchdog pings Healthchecks.io every minute so a
+        # dead Alertmanager or Telegram path still pages through email.
         alertmanager:
           alertmanagerSpec:
             secrets:
               - alertmanager-telegram
+              - alertmanager-watchdog
           config:
             global:
               resolve_timeout: 5m
@@ -184,7 +187,10 @@ spec:
               routes:
                 - matchers:
                     - alertname = "Watchdog"
-                  receiver: "null"
+                  receiver: watchdog
+                  group_wait: 0s
+                  group_interval: 1m
+                  repeat_interval: 1m
             receivers:
               - name: "null"
               - name: telegram
@@ -192,6 +198,10 @@ spec:
                   - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot_token
                     chat_id_file: /etc/alertmanager/secrets/alertmanager-telegram/chat_id
                     send_resolved: true
+              - name: watchdog
+                webhook_configs:
+                  - url_file: /etc/alertmanager/secrets/alertmanager-watchdog/url
+                    send_resolved: false
             templates:
               - /etc/alertmanager/config/*.tmpl
 
