@@ -4,7 +4,7 @@
 
 ## Entities
 
-- [[shardblade-cluster]] — OCI k3s cluster (`shardblade-001/002`), single public repo layout (`bootstrap/` + root App-of-apps), Argo CD Sync, Sphere Postgres, Longhorn HA/snapshots plus B2 off-cluster backups and PVC rightsizing (Minecraft world kept; empty datadir/backupdir trim-only while scaled to 0), Istio `1.30.10`, CoreDNS HA, and platform alerting including backup/WAL failure alerts (updated 2026-12-20).
+- [[shardblade-cluster]] — OCI k3s cluster (`shardblade-001/002`), single public repo layout (`bootstrap/` + root App-of-apps), Argo CD Sync, Sphere Postgres, Longhorn HA/snapshots plus B2 off-cluster backups and PVC rightsizing (Minecraft world kept; empty datadir/backupdir trim-only while scaled to 0), Istio `1.31.6` with HA gateway and istiod, CoreDNS HA, Alertmanager HA, and platform alerting including backup/WAL failure alerts (updated 2026-12-20).
 - [[vault-and-eso]] — HashiCorp Vault (`https://vault.adryan.me`) + ESO Kubernetes auth (`eso` / `eso-kv-read`), operator OIDC login, Prometheus telemetry, B2 backup credentials at `kv/storage/b2-backups`, no port-forward.
 - [[netbird-control-plane]] — Self-hosted NetBird control plane (`netbirdio/helms` + Keycloak OIDC, relay-only TCP/443) paired with `adryan30/homelab`'s exit-node home peer.
 - [[inbox-zero-workload]] — `inbox.adryan.me` Workload using app-native Google OAuth + `AUTH_ALLOWED_EMAILS` (no mesh oauth2-proxy), Sphere Postgres, and Workload-local Redis.

@@ -46,6 +46,24 @@ spec:
             requests:
               cpu: 75m
               memory: 512Mi
+          # Chart default HPA sets autoscaleMin: 1, leaving istiod as a
+          # single-replica control-plane SPOF while istio-gateway already
+          # runs two replicas. Match that floor so one node loss still
+          # leaves a ready istiod.
+          autoscaleMin: 2
+          # Prefer spreading the 2 istiod pods across shardblade-001 and
+          # shardblade-002 while still allowing both on one node if the
+          # other is down.
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    labelSelector:
+                      matchLabels:
+                        app: istiod
+                        istio: pilot
+                    topologyKey: kubernetes.io/hostname
           cni:
             enabled: true
         platform: k3s

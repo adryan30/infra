@@ -14,6 +14,8 @@ sources:
   - templates/apps/longhorn.yaml
   - templates/apps/minecraft.yaml
   - templates/apps/monitoring.yaml
+  - templates/istio/mesh.yaml
+  - templates/istio/gateway.yaml
   - templates/apps/blackbox.yaml
   - templates/monitoring/rules/platform.yaml
   - docs/agents/backups.md
@@ -44,9 +46,10 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - Containerd relocated to `/mnt/block-001/k3s-containerd` and `/mnt/block-002/k3s-containerd` (root filesystem `/` at `24.3%` and `10.7%`).
   - Bind mounts configured with `bind,_netdev,x-systemd.requires-mounts-for=...` plus systemd `RequiresMountsFor=` drop-ins on `k3s`/`k3s-agent`.
   - `journald` capped at `500M`; Docker removed from `shardblade-001`.
-- **Istio `1.30.10`:**
+- **Istio `1.31.6`:**
   - Helm chart repo migrated to `https://blob.istio.io/istio-release/charts`.
   - HA `istio-gateway` (`minReplicas: 2` + preferred hostname anti-affinity).
+  - HA `istiod` (`autoscaleMin: 2` + preferred hostname anti-affinity); the istiod chart also emits a `PodDisruptionBudget` once the HPA floor is above 1.
   - Sizing: `global.proxy.resources.requests.cpu: 15m`, `istiod` memory request `512Mi`, `istio-cni` CPU `10m` (see [[pins-and-sizing-policy]]).
 - **CoreDNS HA:** `HorizontalPodAutoscaler` `coredns` (`minReplicas: 2`, `maxReplicas: 4`).
 - **Longhorn:**
@@ -68,7 +71,8 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - PgAdmin and Crunchy PGO (including CRDs) removed.
   - Stoat and its dedicated Percona MongoDB (`storage/stoat-rs0`) fully removed, including the operator (#137).
 - **Alerting:**
-  - Alertmanager routes firing alerts to Telegram; Watchdog pings a Healthchecks.io check every minute (ping URL in Vault `kv/monitoring/alertmanager-watchdog`, never in git).
+  - Alertmanager runs 2 replicas (kube-prometheus-stack `89.2.4` gossip HA + preferred hostname anti-affinity). Each replica still mounts the Telegram and Watchdog Secrets. Watchdog pings a Healthchecks.io check every minute (ping URL in Vault `kv/monitoring/alertmanager-watchdog`, never in git).
+  - Left single-replica on purpose: Vault (`storage=file`, not Raft), Prometheus (RWO Longhorn PVC), and Keycloak (cloudpirates chart `0.24.2` does not declare JGroups `7800`/`57800`, and the `keycloak` namespace injects Istio sidecars with JGroups mTLS).
   - `blackbox` Workload (`prometheus-blackbox-exporter` chart `12.2.0`) probes public HTTPS hosts and Vault `/v1/sys/health`.
   - ServiceMonitors/PodMonitor scrape Longhorn, Vault (unauthenticated Prometheus telemetry), cert-manager, and Sphere CNPG.
   - `PrometheusRule/platform-alerts` covers probe failure, TLS expiry, Vault sealed, Longhorn volume/node/disk health, cert-manager renewal, and Sphere replication.

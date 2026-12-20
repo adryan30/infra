@@ -187,6 +187,10 @@ spec:
         # dead Alertmanager or Telegram path still pages through email.
         alertmanager:
           alertmanagerSpec:
+            # Two replicas form an Alertmanager gossip cluster. Chart
+            # 89.2.4 already prefers hostname anti-affinity, and each
+            # replica still mounts the Telegram/Watchdog Secrets below.
+            replicas: 2
             secrets:
               - alertmanager-telegram
               - alertmanager-watchdog
