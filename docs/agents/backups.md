@@ -26,6 +26,15 @@ B2 lifecycle on the bucket is **Keep only the last version**, so Longhorn and Ba
 
 Point-in-time recovery needs both a base backup and the WAL archive after that backup.
 
+## Alerts
+
+`PrometheusRule/platform-alerts` covers backup and WAL failures. Alertmanager routes them to Telegram.
+
+- **Sphere WAL:** `SphereWALArchiveFailed` (recent increase in `cnpg_pg_stat_archiver_failed_count`) and `SphereWALArchiveStalled` (last failure newer than last successful archive). Absolute `failed_count` is not used: the counter can already be non-zero after earlier retries.
+- **Sphere base backup:** `SphereBackupFailed` when the last failed backup is newer than the last available one. `SphereBackupMissing` waits **26h** with `cnpg_collector_last_available_backup_timestamp == 0` so enabling backups does not page before the first `04:30Z` run. `SphereBackupTooOld` fires when a successful backup is older than 36 hours.
+- **Longhorn target:** Longhorn `1.10` does not export BackupTarget metrics. kube-state-metrics publishes `longhorn_backup_target_available` from `BackupTarget/default`. `LonghornBackupTargetUnavailable` pages when that gauge is 0.
+- **Longhorn backups:** `LonghornBackupFailed` uses `longhorn_backup_state == 4` (Error). Those series appear only after Backup CRs exist, so the alert stays inactive until the first `04:00Z` `daily-backup`.
+
 ## Related
 
 - Issue [#237](https://github.com/adryan30/infra/issues/237)

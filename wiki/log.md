@@ -37,3 +37,7 @@
 - Updated `[[shardblade-cluster]]` so the Minecraft world PVC stays in the default Longhorn backup group, while empty `minecraft-datadir` and `minecraft-backupdir` stay on `daily-trim` only while the server is scaled to 0.
 - Refreshed `wiki/index.md` catalog summary for `[[shardblade-cluster]]`.
 
+## [2026-12-20] update | Record backup and WAL failure alerts
+- Updated `[[shardblade-cluster]]` with `PrometheusRule/platform-alerts` coverage for Sphere WAL archive failures, stale or missing Sphere backups, Longhorn BackupTarget availability via kube-state-metrics, and Longhorn backup Error state.
+- Refreshed `wiki/index.md` catalog summary for `[[shardblade-cluster]]`.
+

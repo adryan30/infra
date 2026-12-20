@@ -129,9 +129,65 @@ def test_sphere_barman_and_schedule() -> None:
     assert scheduled["spec"]["target"] == "prefer-standby"
 
 
+def _alert_rules(docs: list[dict]) -> dict[str, dict]:
+    rules = by_kind_name(docs, "PrometheusRule")["platform-alerts"]
+    found: dict[str, dict] = {}
+    for group in rules["spec"]["groups"]:
+        for rule in group.get("rules", []):
+            name = rule.get("alert")
+            if name:
+                found[name] = rule
+    return found
+
+
+def test_backup_failure_alerts_render() -> None:
+    docs = render()
+    alerts = _alert_rules(docs)
+
+    wal = alerts["SphereWALArchiveFailed"]
+    assert "cnpg_pg_stat_archiver_failed_count" in wal["expr"]
+    assert "increase(" in wal["expr"]
+    stalled = alerts["SphereWALArchiveStalled"]
+    assert "cnpg_pg_stat_archiver_last_failed_time" in stalled["expr"]
+    assert "cnpg_pg_stat_archiver_last_archived_time" in stalled["expr"]
+
+    missing = alerts["SphereBackupMissing"]
+    assert "cnpg_collector_last_available_backup_timestamp" in missing["expr"]
+    assert missing["for"] == "26h"
+    too_old = alerts["SphereBackupTooOld"]
+    assert "cnpg_collector_last_available_backup_timestamp" in too_old["expr"]
+    assert "36 * 3600" in too_old["expr"]
+    failed = alerts["SphereBackupFailed"]
+    assert "cnpg_collector_last_failed_backup_timestamp" in failed["expr"]
+
+    target_missing = alerts["LonghornBackupTargetMetricsMissing"]
+    assert "longhorn_backup_target_available" in target_missing["expr"]
+    target = alerts["LonghornBackupTargetUnavailable"]
+    assert "longhorn_backup_target_available" in target["expr"]
+    assert target["for"] == "15m"
+    backup_failed = alerts["LonghornBackupFailed"]
+    assert "longhorn_backup_state" in backup_failed["expr"]
+    assert "== 4" in backup_failed["expr"]
+
+    monitoring = by_kind_name(docs, "Application")["monitoring"]
+    ksm = monitoring["spec"]["source"]["helm"]["valuesObject"]["kube-state-metrics"]
+    assert ksm["customResourceState"]["enabled"] is True
+    resources = ksm["customResourceState"]["config"]["spec"]["resources"]
+    backup_target = next(
+        item
+        for item in resources
+        if item["groupVersionKind"]["kind"] == "BackupTarget"
+    )
+    metric_names = {metric["name"] for metric in backup_target["metrics"]}
+    assert "backup_target_available" in metric_names
+    extra = ksm["rbac"]["extraRules"]
+    assert extra[0]["resources"] == ["backuptargets"]
+
+
 if __name__ == "__main__":
     test_longhorn_backup_target_and_job()
     test_minecraft_backup_label_policy()
     test_backup_external_secrets_use_vault_path()
     test_sphere_barman_and_schedule()
+    test_backup_failure_alerts_render()
     print("ok")
