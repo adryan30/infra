@@ -50,7 +50,7 @@ spec:
             agentsEnabled: "true"
           backend:
             image:
-              tag: "0.27.0"
+              tag: "0.28.0"
             # Chart default cpu request is 100m; live 5d p95 is 7.5m (ADR 0008).
             # Helm merges this and keeps memory request (256Mi) and limits.
             resources:
