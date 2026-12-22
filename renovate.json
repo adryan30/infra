@@ -6,6 +6,14 @@
     ":semanticCommitTypeAll(chore)",
     ":semanticCommitScope(deps)"
   ],
+  "timezone": "America/Sao_Paulo",
+  "schedule": [
+    "before 9am on monday"
+  ],
+  "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "rebaseWhen": "conflicted",
   "enabledManagers": [
     "argocd",
     "custom.regex"
@@ -101,10 +109,62 @@
       "automerge": false
     },
     {
-      "description": "Botato bot image: automerge patch and minor Pins",
+      "description": "Non-critical workloads: batch and automerge patch updates",
+      "matchFileNames": ["templates/apps/**"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "workloads (patch)",
+      "groupSlug": "workloads-patch",
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash"
+    },
+    {
+      "description": "Non-critical workloads: batch minor updates for review",
+      "matchFileNames": ["templates/apps/**"],
+      "matchUpdateTypes": ["minor"],
+      "groupName": "workloads (minor)",
+      "groupSlug": "workloads-minor",
+      "automerge": false
+    },
+    {
+      "description": "Platform and operator charts: batch non-major updates for review (never automerge)",
+      "matchFileNames": [
+        "templates/operators/**",
+        "templates/apps/blackbox.yaml",
+        "templates/apps/cert-manager.yaml",
+        "templates/apps/csi-driver-rclone.yaml",
+        "templates/apps/devices.yaml",
+        "templates/apps/keycloak.yaml",
+        "templates/apps/longhorn.yaml",
+        "templates/apps/metrics-server.yaml",
+        "templates/apps/monitoring.yaml",
+        "templates/apps/netbird.yaml",
+        "templates/apps/netbird-operator.yaml",
+        "templates/apps/oauth2-proxy.yaml",
+        "templates/apps/reloader.yaml",
+        "templates/apps/tailscale.yaml",
+        "templates/apps/vault.yaml"
+      ],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "platform (non-major)",
+      "groupSlug": "platform-non-major",
+      "automerge": false
+    },
+    {
+      "description": "Securo: keep chart, backend, and frontend Pins in lockstep in one PR",
+      "matchFileNames": ["templates/apps/securo.yaml"],
+      "groupName": "securo",
+      "groupSlug": "securo",
+      "automerge": false
+    },
+    {
+      "description": "Botato bot image: automerge patch and minor Pins immediately",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/adryan30/botato"],
       "matchUpdateTypes": ["minor", "patch"],
+      "groupName": null,
+      "schedule": ["at any time"],
+      "minimumReleaseAge": null,
       "automerge": true,
       "automergeType": "pr",
       "automergeStrategy": "squash"

@@ -2,7 +2,7 @@
 title: Pins & CPU Sizing Policy
 type: concept
 tags: [renovate, pins, cpu, prometheus, capacity]
-updated: 2026-12-20
+updated: 2026-12-22
 sources:
   - CONTEXT.md
   - docs/adr/0004-renovate-pin-updates.md
@@ -17,10 +17,10 @@ Operational policies keeping [[shardblade-cluster]] up to date without uncontrol
 
 ## Pin Management via Renovate (`docs/adr/0004-renovate-pin-updates.md`)
 
-- Desired versions live as **Pins** (explicit image tags / chart `targetRevision`) in the App-of-apps; Argo **Sync** applies git continuously while Renovate handles version discovery via one PR per Pin.
-- **Automerge:** Patch/minor updates only for `ghcr.io/adryan30/botato` (requires `helm-template` CI check + branch protection).
-- **Propose-only:** Helm `targetRevision` bumps and botato companions (Lavalink image, YouTube plugin).
-- **Lockstep custom regex manager:** `securo` (`v0.27.0`) uses a Renovate custom regex manager to keep its related chart/image Pins moving in lockstep.
+- Desired versions live as **Pins** (explicit image tags / chart `targetRevision`) in the App-of-apps; Argo **Sync** applies git continuously while Renovate handles version discovery on a weekly schedule (`before 9am on monday`, 3-day `minimumReleaseAge`, `rebaseWhen: "conflicted"`, `prConcurrentLimit: 5`).
+- **Automerge:** `ghcr.io/adryan30/botato` patch/minor Pins automerge immediately (ungrouped, no schedule/soak delay); non-critical Workload patch Pins batch into `workloads (patch)` and automerge weekly (requires `helm-template` CI check + branch protection).
+- **Propose-only:** Non-critical Workload minor Pins batch into `workloads (minor)`; platform/operator non-major Helm `targetRevision` bumps batch into `platform (non-major)` (Istio stays in `istio monorepo`; Longhorn patches-only); majors open individually.
+- **Lockstep `securo` group:** `securo` (`templates/apps/securo.yaml`) groups its chart (`argocd`) and backend/frontend image (`custom.regex`) Pins into a single `securo` PR so they never drift.
 - **Floats** (`latest` / `preview`) remain unmanaged by Renovate.
 - **Staged majors (#240):** Istio upgrades one minor at a time; `kube-prometheus-stack` `96` and NetBird chart `2` stay unbumped pending [[source-stage-kps-and-netbird-majors]]; External Secrets stays `2.15.0` until a later `3.0.0` PR.
 
