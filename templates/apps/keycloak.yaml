@@ -12,7 +12,7 @@ spec:
   project: default
   source:
     repoURL: oci://registry-1.docker.io/cloudpirates/keycloak
-    targetRevision: 0.24.2
+    targetRevision: 0.24.4
     path: .
     helm:
       valuesObject:
