@@ -65,3 +65,6 @@
 - Distilled `docs/research/stage-kps-and-netbird-majors.md` into `[[source-stage-kps-and-netbird-majors]]`.
 - Cross-linked `[[shardblade-cluster]]`, `[[netbird-control-plane]]`, `[[vault-and-eso]]`, and `[[pins-and-sizing-policy]]`; Pins for kube-prometheus-stack `89.2.4`, NetBird chart `1.9.0`, and External Secrets `2.15.0` stay unchanged.
 
+
+## [2026-12-22] update | Quiet Renovate PR noise
+- Updated `renovate.json`, `docs/adr/0004-renovate-pin-updates.md`, and `[[pins-and-sizing-policy]]` to add weekly batching (`before 9am on monday`), 3-day `minimumReleaseAge`, `rebaseWhen: "conflicted"`, `prConcurrentLimit: 5`, grouped `workloads (patch)` (automerge), `workloads (minor)`, `platform (non-major)`, and lockstep `securo` PRs while keeping `ghcr.io/adryan30/botato` immediate.
