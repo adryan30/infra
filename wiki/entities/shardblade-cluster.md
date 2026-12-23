@@ -2,12 +2,14 @@
 title: Shardblade Cluster
 type: entity
 tags: [shardblade, k3s, argocd, gitops, oci]
-updated: 2026-12-20
+updated: 2026-12-23
 sources:
   - CONTEXT.md
   - docs/adr/0001-single-public-infra-repo.md
   - docs/agents/git-workflow.md
   - .github/workflows/ci.yaml
+  - templates/kube-system/coredns-custom.yaml
+  - templates/kube-system/coredns-hpa.yaml
   - templates/storage/longhorn-recurring-jobs.yaml
   - templates/storage/longhorn-backup-labels.yaml
   - templates/storage/sphere.yaml
@@ -49,13 +51,14 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
 - **Nodes (`shardblade-001`, `shardblade-002`):**
   - Containerd relocated to `/mnt/block-001/k3s-containerd` and `/mnt/block-002/k3s-containerd` (root filesystem `/` at `24.3%` and `10.7%`).
   - Bind mounts configured with `bind,_netdev,x-systemd.requires-mounts-for=...` plus systemd `RequiresMountsFor=` drop-ins on `k3s`/`k3s-agent`.
+  - Systemd `dns-order.conf` drop-ins on `k3s.service.d` (`shardblade-001`) and `k3s-agent.service.d` (`shardblade-002`) order k3s after `systemd-resolved.service` (`Wants=` + `After=`) so kubelet never falls back to `8.8.8.8` at boot.
   - `journald` capped at `500M`; Docker removed from `shardblade-001`.
 - **Istio `1.31.6`:**
   - Helm chart repo migrated to `https://blob.istio.io/istio-release/charts`.
   - HA `istio-gateway` (`minReplicas: 2` + preferred hostname anti-affinity).
   - HA `istiod` (`autoscaleMin: 2` + preferred hostname anti-affinity); the istiod chart also emits a `PodDisruptionBudget` once the HPA floor is above 1.
   - Sizing: `global.proxy.resources.requests.cpu: 15m`, `istiod` memory request `512Mi`, `istio-cni` CPU `10m` (see [[pins-and-sizing-policy]]).
-- **CoreDNS HA:** `HorizontalPodAutoscaler` `coredns` (`minReplicas: 2`, `maxReplicas: 4`).
+- **CoreDNS HA & OCI DNS guardrail:** `HorizontalPodAutoscaler` `coredns` (`minReplicas: 2`, `maxReplicas: 4`) plus `ConfigMap/coredns-custom` (`templates/kube-system/coredns-custom.yaml`) forwarding `oraclevcn.com` directly to the OCI VCN resolver (`169.254.169.254`) so VCN search-domain queries never SERVFAIL against public DNS.
 - **Longhorn:**
   - Chart Pin `v1.11.2` (`templates/apps/longhorn.yaml`). First stepped upgrade from `v1.10.0` toward issue #238; `v1.11.3` needs Kubernetes `>= v1.34` and this cluster is still k3s `v1.33.5`. Replica count `1`, gzip backup default, B2 `BackupTarget`, instance-manager CPU `6%`, and over-provisioning `150` stay as GitOps values. Renovate still proposes Longhorn patches only.
   - `storageOverProvisioningPercentage: "150"`.
@@ -81,7 +84,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - Left single-replica on purpose: Vault (`storage=file`, not Raft), Prometheus (RWO Longhorn PVC), and Keycloak (cloudpirates chart `0.24.2` does not declare JGroups `7800`/`57800`, and the `keycloak` namespace injects Istio sidecars with JGroups mTLS).
   - `blackbox` Workload (`prometheus-blackbox-exporter` chart `12.2.0`) probes public HTTPS hosts and Vault `/v1/sys/health`.
   - ServiceMonitors/PodMonitor scrape Longhorn, Vault (unauthenticated Prometheus telemetry), cert-manager, and Sphere CNPG.
-  - `PrometheusRule/platform-alerts` covers probe failure, TLS expiry, Vault sealed, Longhorn volume/node/disk health, cert-manager renewal, and Sphere replication.
+  - `PrometheusRule/platform-alerts` covers probe failure, TLS expiry, Vault sealed, Longhorn volume/node/disk health, cert-manager renewal, Sphere replication, and CoreDNS high SERVFAIL rate (`CoreDNSHighServfailRate`).
   - Backup alerts: Sphere WAL archive failures, Sphere last successful backup missing (26h hold past the first `04:30Z` window) or older than 36h, Longhorn BackupTarget unavailable (`longhorn_backup_target_available` from kube-state-metrics; Longhorn `1.10` has no native target metric), and Longhorn backup Error (`longhorn_backup_state == 4`) once Backup CRs exist.
 
 ## Related

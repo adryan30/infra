@@ -262,4 +262,15 @@ spec:
           annotations:
             summary: Sphere last successful backup is too old
             description: The last available Sphere backup is older than 36 hours. Daily ScheduledBackup/sphere-daily runs at 04:30Z.
+
+    - name: coredns
+      rules:
+        - alert: CoreDNSHighServfailRate
+          expr: sum by (pod) (rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) > 0.5
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{`CoreDNS pod {{ $labels.pod }} is returning high SERVFAILs`}}'
+            description: '{{`CoreDNS pod {{ $labels.pod }} is returning {{ $value | printf "%.2f" }} SERVFAIL/s over 5m. Check pod /etc/resolv.conf and upstream DNS.`}}'
 {{- end }}

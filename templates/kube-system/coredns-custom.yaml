@@ -1,0 +1,17 @@
+# Forward OCI VCN search-domain queries (*.oraclevcn.com) directly to the
+# OCI VCN resolver (169.254.169.254) so they always return clean NXDOMAIN
+# instead of SERVFAIL even if k3s ever falls back to public DNS (8.8.8.8)
+# during a boot-time race before systemd-resolved is ready.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+data:
+  oraclevcn.server: |
+    oraclevcn.com:53 {
+        errors
+        prometheus :9153
+        forward . 169.254.169.254
+        cache 30
+    }

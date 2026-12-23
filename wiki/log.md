@@ -68,3 +68,8 @@
 
 ## [2026-12-22] update | Quiet Renovate PR noise
 - Updated `renovate.json`, `docs/adr/0004-renovate-pin-updates.md`, and `[[pins-and-sizing-policy]]` to add weekly batching (`before 9am on monday`), 3-day `minimumReleaseAge`, `rebaseWhen: "conflicted"`, `prConcurrentLimit: 5`, grouped `workloads (patch)` (automerge), `workloads (minor)`, `platform (non-major)`, and lockstep `securo` PRs while keeping `ghcr.io/adryan30/botato` immediate.
+
+## [2026-12-23] update | Record CoreDNS OCI resolver guardrails and boot ordering
+- Added systemd `dns-order.conf` drop-ins on `shardblade-001` (`k3s.service.d`) and `shardblade-002` (`k3s-agent.service.d`) so k3s waits for `systemd-resolved.service` on boot instead of falling back to `8.8.8.8`.
+- Added GitOps `ConfigMap/coredns-custom` (`templates/kube-system/coredns-custom.yaml`) forwarding `oraclevcn.com` to `169.254.169.254` and `CoreDNSHighServfailRate` in `templates/monitoring/rules/platform.yaml`.
+- Updated `[[shardblade-cluster]]` (`updated: 2026-12-23`).
