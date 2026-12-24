@@ -1,6 +1,8 @@
 # Off-cluster backups
 
-Longhorn volumes and Sphere Postgres both write to the private Backblaze B2 bucket `shardblade` (`us-east-005`). Credentials live in Vault `kv/storage/b2-backups` and never in git.
+> **Status (2026-12-24):** Off-cluster Backblaze B2 backups, their `ExternalSecret`s (`longhorn-b2`, `sphere-b2-backup`), and the B2 backup/WAL alerts are **disabled** in GitOps. Local Longhorn `daily-snapshot` and `daily-trim` jobs remain enabled, and Sphere keeps 2-instance streaming replication. Existing objects in the B2 bucket and Vault `kv/storage/b2-backups` are left untouched for reference or re-enabling.
+
+Longhorn volumes and Sphere Postgres previously wrote to the private Backblaze B2 bucket `shardblade` (`us-east-005`). Credentials remain in Vault `kv/storage/b2-backups` and never in git.
 
 ## What is backed up
 

@@ -2,7 +2,7 @@
 title: Vault & ESO
 type: entity
 tags: [vault, eso, secrets, security, oidc]
-updated: 2026-12-20
+updated: 2026-12-24
 sources:
   - docs/agents/vault.md
   - docs/research/vault-auto-unseal.md
@@ -19,7 +19,7 @@ In-cluster HashiCorp Vault deployment on [[shardblade-cluster]], serving as the 
 - **Operators & agents:** Use `VAULT_ADDR=https://vault.adryan.me` and `vault login` (SSO/OIDC → `operators` policy, full `kv/*` CRUD). Never use `kubectl port-forward` for routine reads/writes (`docs/agents/vault.md`).
 - **In-cluster ESO (`ClusterSecretStore` `vault`):** Talks to `http://vault.vault.svc.cluster.local:8200` using Vault's Kubernetes auth method (role `eso`, policy `eso-kv-read` — read-only except `storage/*`, which Sphere's `PushSecret` writes to).
 - **Path convention:** KV mount is `kv` (v2); ExternalSecret keys omit the `data/` segment (e.g., `inbox-zero/app` ↔ `vault kv get kv/inbox-zero/app`).
-- **Backup credentials:** Longhorn and Sphere B2 keys live at `kv/storage/b2-backups` and project through ExternalSecrets `longhorn-b2` and `sphere-b2-backup`. Never store the application key in git.
+- **Backup credentials:** Historical B2 keys remain at `kv/storage/b2-backups` (ExternalSecrets `longhorn-b2` and `sphere-b2-backup` removed on 2026-12-24 while off-cluster backups are disabled). Never store the application key in git.
 - **ESO chart Pin:** stays `2.15.0`. Chart `3.0.0` removes `v1beta1` only; `PushSecret` and `ClusterGenerator` remain `v1alpha1` ([[source-stage-kps-and-netbird-majors]]).
 
 ## Seal & Availability Notes

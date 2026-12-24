@@ -73,3 +73,8 @@
 - Added systemd `dns-order.conf` drop-ins on `shardblade-001` (`k3s.service.d`) and `shardblade-002` (`k3s-agent.service.d`) so k3s waits for `systemd-resolved.service` on boot instead of falling back to `8.8.8.8`.
 - Added GitOps `ConfigMap/coredns-custom` (`templates/kube-system/coredns-custom.yaml`) forwarding `oraclevcn.com` to `169.254.169.254` and `CoreDNSHighServfailRate` in `templates/monitoring/rules/platform.yaml`.
 - Updated `[[shardblade-cluster]]` (`updated: 2026-12-23`).
+
+## [2026-12-24] update | Disable off-cluster B2 backups and backup alerts
+- Disabled Longhorn `defaultBackupStore` / `RecurringJob/daily-backup`, Sphere Barman `spec.backup` / `ScheduledBackup/sphere-daily`, ExternalSecrets `longhorn-b2` / `sphere-b2-backup`, kube-state-metrics `BackupTarget` custom resource state, and the 8 backup/WAL alerts in `templates/monitoring/rules/platform.yaml`.
+- Kept local Longhorn `daily-snapshot` / `daily-trim`, Sphere 2-instance replication, Vault `kv/storage/b2-backups`, and existing B2 bucket objects untouched.
+- Updated `docs/agents/backups.md`, `tests/backups/test_backups.py`, `[[shardblade-cluster]]`, `[[vault-and-eso]]`, and `wiki/index.md`.
