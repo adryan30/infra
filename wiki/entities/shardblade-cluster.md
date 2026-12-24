@@ -2,7 +2,7 @@
 title: Shardblade Cluster
 type: entity
 tags: [shardblade, k3s, argocd, gitops, oci]
-updated: 2026-12-23
+updated: 2026-12-24
 sources:
   - CONTEXT.md
   - docs/adr/0001-single-public-infra-repo.md
@@ -66,7 +66,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - GitOps `RecurringJob/daily-snapshot` (`03:00Z`, `retain: 3`) and `RecurringJob/daily-trim` (`02:00Z`).
   - Prometheus TSDB opted out of snapshots while retaining `daily-trim`.
   - Minecraft world PVC `minecraft` stays in the default backup group. While the server is scaled to 0 and `minecraft-datadir` / `minecraft-backupdir` are empty, CronJob `longhorn-backup-labels` keeps those volumes on `daily-trim` only.
-  - Off-cluster backups to Backblaze B2 bucket `shardblade` (`us-east-005`): Longhorn `BackupTarget` prefix `longhorn/` via `RecurringJob/daily-backup` (`04:00Z`, `retain: 7`); Sphere Barman/WAL under `cnpg/` with `ScheduledBackup/sphere-daily` (`04:30Z`, `14d` retention, `zstd`). Sphere volumes stay on Longhorn snapshot/trim and out of the default backup group. Credentials in Vault `kv/storage/b2-backups`. Restore notes: `docs/agents/backups.md`.
+  - Off-cluster Backblaze B2 backups **disabled** (2026-12-24): removed Longhorn `defaultBackupStore` / `RecurringJob/daily-backup`, Sphere Barman `spec.backup` / `ScheduledBackup/sphere-daily`, `ExternalSecret`s `longhorn-b2` / `sphere-b2-backup`, and the backup/WAL Prometheus alerts + kube-state-metrics `BackupTarget` rule. Local `daily-snapshot` (`03:00Z`, `retain: 3`), `daily-trim` (`02:00Z`), and Sphere 2-instance streaming replication stay enabled. Existing B2 bucket objects and Vault `kv/storage/b2-backups` remain untouched. Restore notes: `docs/agents/backups.md`.
   - PVC rightsizing (`docs/agents/pvc-rightsizing.md`, #164): Kubernetes cannot shrink claims in place. 2026-12-20 live cutovers reduced oversized idle Longhorn volumes (`fluxer` 2Gi, `calibre-library` 5Gi, `calibre-plugins`/`calibre-ingest`/`openclaw`/`comet`/`teamspeak` 1Gi, idle `minecraft-datadir`/`minecraft-backupdir` 5Gi). Prometheus stays a grow candidate; Vault, Sphere, Grafana, Storyteller data, and the current T3 Code workspace stay out of generic shrinks.
 - **`netbird-operator` `0.10.0`:** Webhook `namespaceSelectors` scoped to exclude the 11 platform/storage namespaces (`kube-system`, `longhorn`, `istio-system`, `istio-ingress`, `monitoring`, `storage`, `operators`, `cert-manager`, `argocd`, `vault`, `olm`).
 - **Platform & Workload Pins / Cleanups:**
@@ -85,7 +85,7 @@ Personal k3s Kubernetes cluster running on Oracle Cloud compute (`shardblade-001
   - `blackbox` Workload (`prometheus-blackbox-exporter` chart `12.2.0`) probes public HTTPS hosts and Vault `/v1/sys/health`.
   - ServiceMonitors/PodMonitor scrape Longhorn, Vault (unauthenticated Prometheus telemetry), cert-manager, and Sphere CNPG.
   - `PrometheusRule/platform-alerts` covers probe failure, TLS expiry, Vault sealed, Longhorn volume/node/disk health, cert-manager renewal, Sphere replication, and CoreDNS high SERVFAIL rate (`CoreDNSHighServfailRate`).
-  - Backup alerts: Sphere WAL archive failures, Sphere last successful backup missing (26h hold past the first `04:30Z` window) or older than 36h, Longhorn BackupTarget unavailable (`longhorn_backup_target_available` from kube-state-metrics; Longhorn `1.10` has no native target metric), and Longhorn backup Error (`longhorn_backup_state == 4`) once Backup CRs exist.
+  - Backup/WAL alerts were removed with B2 off-cluster backups on 2026-12-24.
 
 ## Related
 

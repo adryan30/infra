@@ -112,33 +112,6 @@ spec:
           annotations:
             summary: '{{`Longhorn disk {{ $labels.disk }} on {{ $labels.node }} is not ready`}}'
             description: '{{`Longhorn reports disk {{ $labels.disk }} on {{ $labels.node }} as not ready.`}}'
-        # Longhorn 1.10 does not export BackupTarget metrics. kube-state-metrics
-        # publishes BackupTarget.status.available as longhorn_backup_target_available.
-        - alert: LonghornBackupTargetMetricsMissing
-          expr: absent(longhorn_backup_target_available)
-          for: 20m
-          labels:
-            severity: warning
-          annotations:
-            summary: Longhorn BackupTarget metrics are missing
-            description: longhorn_backup_target_available is absent. Check kube-state-metrics custom resource state for backuptargets.longhorn.io.
-        - alert: LonghornBackupTargetUnavailable
-          expr: longhorn_backup_target_available == 0
-          for: 15m
-          labels:
-            severity: critical
-          annotations:
-            summary: '{{`Longhorn BackupTarget {{ $labels.name }} is unavailable`}}'
-            description: '{{`BackupTarget {{ $labels.namespace }}/{{ $labels.name }} has status.available=false for 15 minutes. Off-cluster Longhorn backups to B2 cannot run.`}}'
-        # longhorn_backup_state appears only after Backup CRs exist. 4 = Error.
-        - alert: LonghornBackupFailed
-          expr: longhorn_backup_state == 4
-          for: 15m
-          labels:
-            severity: warning
-          annotations:
-            summary: '{{`Longhorn backup {{ $labels.backup }} failed`}}'
-            description: '{{`Volume {{ $labels.volume }} backup {{ $labels.backup }} is in Error state (longhorn_backup_state=4).`}}'
 
     - name: cert-manager
       rules:
@@ -217,51 +190,6 @@ spec:
           annotations:
             summary: '{{`Sphere replica {{ $labels.pod }} is not receiving WAL`}}'
             description: '{{`{{ $labels.pod }} is in recovery but the WAL receiver is down.`}}'
-        # Historical failed_count is already > 0 after earlier archive retries, so
-        # alert on a recent increase rather than the absolute counter.
-        - alert: SphereWALArchiveFailed
-          expr: increase(cnpg_pg_stat_archiver_failed_count{namespace="storage"}[15m]) > 0
-          for: 10m
-          labels:
-            severity: critical
-          annotations:
-            summary: Sphere WAL archive is failing
-            description: cnpg_pg_stat_archiver_failed_count increased in the last 15 minutes. Point-in-time recovery needs WAL archived to s3://shardblade/cnpg/.
-        - alert: SphereWALArchiveStalled
-          expr: (cnpg_pg_stat_archiver_last_failed_time{namespace="storage"} > 0) and (cnpg_pg_stat_archiver_last_failed_time{namespace="storage"} > cnpg_pg_stat_archiver_last_archived_time{namespace="storage"})
-          for: 15m
-          labels:
-            severity: critical
-          annotations:
-            summary: Sphere last WAL archive attempt failed
-            description: The Sphere primary last_failed_time is newer than last_archived_time. WAL is not reaching the Barman object store.
-        - alert: SphereBackupFailed
-          expr: max(cnpg_collector_last_failed_backup_timestamp{namespace="storage"}) > max(cnpg_collector_last_available_backup_timestamp{namespace="storage"})
-          for: 15m
-          labels:
-            severity: warning
-          annotations:
-            summary: Sphere last backup failed
-            description: cnpg_collector_last_failed_backup_timestamp is newer than the last available backup. Check ScheduledBackup/sphere-daily and Barman.
-        # last_available is 0 until the first successful base backup. Hold 26h so
-        # this stays pending through the first 04:30Z window instead of paging
-        # on the day backups are enabled.
-        - alert: SphereBackupMissing
-          expr: max(cnpg_collector_last_available_backup_timestamp{namespace="storage"}) == 0
-          for: 26h
-          labels:
-            severity: warning
-          annotations:
-            summary: Sphere has no successful backup
-            description: cnpg_collector_last_available_backup_timestamp is still 0 after 26 hours. The daily 04:30Z ScheduledBackup should have produced a base backup.
-        - alert: SphereBackupTooOld
-          expr: (max(cnpg_collector_last_available_backup_timestamp{namespace="storage"}) > 0) and ((time() - max(cnpg_collector_last_available_backup_timestamp{namespace="storage"})) > 36 * 3600)
-          for: 1h
-          labels:
-            severity: warning
-          annotations:
-            summary: Sphere last successful backup is too old
-            description: The last available Sphere backup is older than 36 hours. Daily ScheduledBackup/sphere-daily runs at 04:30Z.
 
     - name: coredns
       rules:

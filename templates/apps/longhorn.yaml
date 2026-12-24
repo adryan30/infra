@@ -57,12 +57,6 @@ spec:
           # New volumes pick this up. Existing volumes keep the method they
           # were created with; Longhorn rejected an in-place gzip switch.
           backupCompressionMethod: gzip
-        defaultBackupStore:
-          # Backblaze B2 bucket `shardblade` in us-east-005. Credentials live
-          # in Vault `kv/storage/b2-backups` and project through ExternalSecret
-          # `longhorn-b2`. Prefix keeps Longhorn objects apart from Sphere.
-          backupTarget: s3://shardblade@us-east-005/longhorn/
-          backupTargetCredentialSecret: longhorn-b2
         metrics:
           serviceMonitor:
             enabled: true

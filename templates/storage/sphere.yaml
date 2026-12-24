@@ -14,38 +14,8 @@ spec:
       recurring-job.longhorn.io/daily-trim: enabled
   postgresql:
     parameters:
-      # HA replication slots already protect the replica; keep less WAL on disk
-      # so Barman base backups stay closer to the live data size.
+      # HA replication slots already protect the replica; keep less WAL on disk.
       wal_keep_size: 128MB
-  # B2 checksum trailers and WAL parallelism need these overrides; native
-  # Barman Cloud on CloudNativePG 1.31 still talks S3 through botocore.
-  env:
-    - name: AWS_REQUEST_CHECKSUM_CALCULATION
-      value: when_required
-    - name: AWS_RESPONSE_CHECKSUM_VALIDATION
-      value: when_required
-    - name: AWS_DEFAULT_REGION
-      value: us-east-005
-  backup:
-    retentionPolicy: "14d"
-    barmanObjectStore:
-      destinationPath: "s3://shardblade/cnpg/"
-      endpointURL: "https://s3.us-east-005.backblazeb2.com"
-      s3Credentials:
-        accessKeyId:
-          name: sphere-b2-backup
-          key: ACCESS_KEY_ID
-        secretAccessKey:
-          name: sphere-b2-backup
-          key: ACCESS_SECRET_KEY
-        region:
-          name: sphere-b2-backup
-          key: REGION
-      data:
-        compression: zstd
-      wal:
-        compression: zstd
-        maxParallel: 1
   managed:
     roles:
       - name: app
@@ -159,22 +129,6 @@ spec:
   extensions:
     - name: vector
       ensure: present
----
-apiVersion: postgresql.cnpg.io/v1
-kind: ScheduledBackup
-metadata:
-  name: sphere-daily
-  namespace: storage
-spec:
-  # Six-field cron (seconds first). 04:30Z, after Longhorn daily-backup.
-  schedule: "0 30 4 * * *"
-  backupOwnerReference: self
-  # First backup stays manual until trim/opt-out work is confirmed.
-  immediate: false
-  cluster:
-    name: sphere
-  method: barmanObjectStore
-  target: prefer-standby
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
