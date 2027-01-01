@@ -19,6 +19,16 @@ spec:
         httpsRedirect: true
     - port:
         number: 443
+        name: https-grimorio
+        protocol: HTTPS
+      tls:
+        mode: SIMPLE
+        credentialName: grimorio.club-tls
+      hosts:
+        - "grimorio.club"
+        - "*.grimorio.club"
+    - port:
+        number: 443
         name: https
         protocol: HTTPS
       tls:

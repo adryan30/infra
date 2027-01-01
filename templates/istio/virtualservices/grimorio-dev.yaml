@@ -1,0 +1,33 @@
+{{- if eq (include "workload.enabled" (dict "root" . "name" "grimorio-dev")) "true" }}
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: grimorio-dev
+  namespace: istio-ingress
+  labels:
+    app: grimorio-dev
+spec:
+  hosts:
+    - "dev.grimorio.club"
+  gateways:
+    - public
+  http:
+    - match:
+        - uri:
+            prefix: /api
+        - uri:
+            prefix: /avatars
+      route:
+        - destination:
+            port:
+              number: 3001
+            host: grimorio-dev-api.grimorio-dev.svc.cluster.local
+    - match:
+        - uri:
+            prefix: /
+      route:
+        - destination:
+            port:
+              number: 4200
+            host: grimorio-dev-web.grimorio-dev.svc.cluster.local
+{{- end }}

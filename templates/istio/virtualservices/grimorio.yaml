@@ -12,7 +12,7 @@ metadata:
     app: grimorio
 spec:
   hosts:
-    - "grimorio.adryan.me"
+    - "grimorio.club"
   gateways:
     - public
   http:

@@ -30,15 +30,19 @@ spec:
                   repository: ghcr.io/bruhensant/grimorio-api
                   tag: latest
                   pullPolicy: Always
+                command:
+                  - sh
+                  - -c
+                  - bun run db:migrate && exec bun src/index.ts
                 env:
                   NODE_ENV: production
                   PORT: "3001"
                   TZ: America/Bahia
                   AVATAR_STORAGE_DIR: /data/avatars
-                  AVATAR_PUBLIC_BASE_URL: https://grimorio.adryan.me/avatars
-                  BETTER_AUTH_URL: https://grimorio.adryan.me
-                  PUBLIC_APP_URL: https://grimorio.adryan.me
-                  CORS_ORIGIN: https://grimorio.adryan.me,https://grimorio.club
+                  AVATAR_PUBLIC_BASE_URL: https://grimorio.club/avatars
+                  BETTER_AUTH_URL: https://grimorio.club
+                  PUBLIC_APP_URL: https://grimorio.club
+                  CORS_ORIGIN: https://grimorio.club
                   MAIL_FROM: Grimorio <noreply@grimorio.club>
                 envFrom:
                   - secretRef:
@@ -149,7 +153,7 @@ spec:
 
   info:
     - name: "Homepage:"
-      value: "https://grimorio.adryan.me"
+      value: "https://grimorio.club"
 
   {{- include "workload.syncPolicy" (dict "profile" "workload") | nindent 2 }}
   revisionHistoryLimit: {{ include "workload.revisionHistoryLimit" . }}

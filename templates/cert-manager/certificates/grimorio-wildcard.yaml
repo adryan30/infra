@@ -1,0 +1,16 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grimorio.club-tls
+  namespace: istio-ingress
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: grimorio.club-tls
+  issuerRef:
+    kind: ClusterIssuer
+    name: default
+  commonName: "grimorio.club"
+  dnsNames:
+    - "grimorio.club"
+    - "*.grimorio.club"

@@ -10,6 +10,14 @@ spec:
     privateKeySecretRef:
       name: default-issuer-account-key
     solvers:
+      - selector:
+          dnsZones:
+            - "grimorio.club"
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: grimorio-cloudflare-token
+              key: token
       - dns01:
           cloudflare:
             email: adryan1990@gmail.com

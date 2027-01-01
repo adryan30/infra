@@ -81,10 +81,28 @@ workloads:
     enabled: true
     ingress:
       - name: grimorio
-        host: grimorio.adryan.me
+        host: grimorio.club
         oauth: false
         backend:
           host: grimorio-web.grimorio.svc.cluster.local
+          port: 4200
+  grimorio-dev:
+    enabled: true
+    ingress:
+      - name: grimorio-dev
+        host: dev.grimorio.club
+        oauth: false
+        backend:
+          host: grimorio-dev-web.grimorio-dev.svc.cluster.local
+          port: 4200
+  grimorio-stage:
+    enabled: true
+    ingress:
+      - name: grimorio-stage
+        host: stage.grimorio.club
+        oauth: false
+        backend:
+          host: grimorio-stage-web.grimorio-stage.svc.cluster.local
           port: 4200
   grimorio-previews:
     enabled: true
