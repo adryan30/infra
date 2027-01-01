@@ -31,6 +31,9 @@ spec:
         chart: app-template
         helm:
           valuesObject:
+            defaultPodOptions:
+              imagePullSecrets:
+                - name: ghcr-pull-secret
             controllers:
               postgres:
                 strategy: Recreate
@@ -143,6 +146,25 @@ spec:
                   http:
                     port: 4200
             rawResources:
+              ghcr-pull-secret:
+                enabled: true
+                apiVersion: external-secrets.io/v1
+                kind: ExternalSecret
+                spec:
+                  spec:
+                    refreshInterval: "15s"
+                    secretStoreRef:
+                      name: vault
+                      kind: ClusterSecretStore
+                    target:
+                      name: ghcr-pull-secret
+                      template:
+                        type: kubernetes.io/dockerconfigjson
+                    data:
+                      - secretKey: .dockerconfigjson
+                        remoteRef:
+                          key: grimorio/ghcr
+                          property: dockerconfigjson
               preview-vs:
                 enabled: true
                 apiVersion: networking.istio.io/v1alpha3

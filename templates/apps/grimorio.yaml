@@ -16,6 +16,9 @@ spec:
     chart: app-template
     helm:
       valuesObject:
+        defaultPodOptions:
+          imagePullSecrets:
+            - name: ghcr-pull-secret
         controllers:
           api:
             # Recreate: RWO avatars PVC cannot multi-attach across Shardblade nodes.
