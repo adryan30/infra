@@ -57,16 +57,6 @@ spec:
         login: true
         passwordSecret:
           name: sphere-grimorio
-      - name: grimoriodev
-        createdb: false
-        login: true
-        passwordSecret:
-          name: sphere-grimoriodev
-      - name: grimoriostage
-        createdb: false
-        login: true
-        passwordSecret:
-          name: sphere-grimoriostage
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
@@ -169,38 +159,6 @@ spec:
   # grimorio uses pgcrypto + pg_trgm (GIN trigram indexes on cards/binders/profiles);
   # the grimorio role has no superuser/CREATE-extension privilege, so CNPG creates
   # them declaratively (same pattern as securo-db's vector extension).
-  extensions:
-    - name: pgcrypto
-      ensure: present
-    - name: pg_trgm
-      ensure: present
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata:
-  name: grimorio-dev-db
-  namespace: storage
-spec:
-  name: grimoriodev
-  owner: grimoriodev
-  cluster:
-    name: sphere
-  extensions:
-    - name: pgcrypto
-      ensure: present
-    - name: pg_trgm
-      ensure: present
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata:
-  name: grimorio-stage-db
-  namespace: storage
-spec:
-  name: grimoriostage
-  owner: grimoriostage
-  cluster:
-    name: sphere
   extensions:
     - name: pgcrypto
       ensure: present
