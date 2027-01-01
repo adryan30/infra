@@ -76,10 +76,10 @@ spec:
                       PORT: "3001"
                       DATABASE_URL: 'postgres://grimorio:preview-password@grimorio-pr-{{`{{.number}}`}}-postgres:5432/grimorio'
                       BETTER_AUTH_SECRET: 'preview-pr-{{`{{.number}}`}}-secret-not-for-production-use'
-                      BETTER_AUTH_URL: 'https://pr-{{`{{.number}}`}}.grimorio.adryan.me'
-                      PUBLIC_APP_URL: 'https://pr-{{`{{.number}}`}}.grimorio.adryan.me'
-                      AVATAR_PUBLIC_BASE_URL: 'https://pr-{{`{{.number}}`}}.grimorio.adryan.me/avatars'
-                      CORS_ORIGIN: 'https://pr-{{`{{.number}}`}}.grimorio.adryan.me'
+                      BETTER_AUTH_URL: 'https://grimorio-pr-{{`{{.number}}`}}.adryan.me'
+                      PUBLIC_APP_URL: 'https://grimorio-pr-{{`{{.number}}`}}.adryan.me'
+                      AVATAR_PUBLIC_BASE_URL: 'https://grimorio-pr-{{`{{.number}}`}}.adryan.me/avatars'
+                      CORS_ORIGIN: 'https://grimorio-pr-{{`{{.number}}`}}.adryan.me'
                     probes:
                       readiness:
                         enabled: true
@@ -150,7 +150,7 @@ spec:
                 spec:
                   spec:
                     hosts:
-                      - 'pr-{{`{{.number}}`}}.grimorio.adryan.me'
+                      - 'grimorio-pr-{{`{{.number}}`}}.adryan.me'
                     gateways:
                       - istio-ingress/public
                     http:

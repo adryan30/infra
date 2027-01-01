@@ -38,7 +38,7 @@ spec:
                   AVATAR_PUBLIC_BASE_URL: https://grimorio.adryan.me/avatars
                   BETTER_AUTH_URL: https://grimorio.adryan.me
                   PUBLIC_APP_URL: https://grimorio.adryan.me
-                  CORS_ORIGIN: https://grimorio.adryan.me,https://grimorio.club,*.grimorio.adryan.me
+                  CORS_ORIGIN: https://grimorio.adryan.me,https://grimorio.club
                   MAIL_FROM: Grimorio <noreply@grimorio.club>
                 envFrom:
                   - secretRef:
