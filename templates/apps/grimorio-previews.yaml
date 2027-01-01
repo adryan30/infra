@@ -1,0 +1,180 @@
+{{- if eq (include "workload.enabled" (dict "root" . "name" "grimorio-previews")) "true" }}
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: grimorio-previews
+  namespace: argocd
+  labels:
+    name: grimorio-previews
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - pullRequest:
+        github:
+          owner: bruhensant
+          repo: grimorio
+        requeueAfterSeconds: 120
+  template:
+    metadata:
+      name: 'grimorio-pr-{{`{{.number}}`}}'
+      namespace: argocd
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+      labels:
+        name: grimorio-previews
+    spec:
+      project: default
+      source:
+        repoURL: https://bjw-s-labs.github.io/helm-charts
+        targetRevision: 5.4.0
+        chart: app-template
+        helm:
+          valuesObject:
+            controllers:
+              postgres:
+                strategy: Recreate
+                annotations:
+                  sidecar.istio.io/proxyCPU: 10m
+                  sidecar.istio.io/proxyMemory: 128Mi
+                containers:
+                  main:
+                    image:
+                      repository: postgres
+                      tag: 19-alpine
+                    env:
+                      POSTGRES_DB: grimorio
+                      POSTGRES_USER: grimorio
+                      POSTGRES_PASSWORD: preview-password
+                    resources:
+                      requests:
+                        cpu: 15m
+                        memory: 128Mi
+                      limits:
+                        memory: 512Mi
+              api:
+                strategy: Recreate
+                annotations:
+                  sidecar.istio.io/proxyCPU: 10m
+                  sidecar.istio.io/proxyMemory: 128Mi
+                containers:
+                  main:
+                    image:
+                      repository: ghcr.io/bruhensant/grimorio-api
+                      tag: 'pr-{{`{{.number}}`}}'
+                      pullPolicy: Always
+                    command:
+                      - sh
+                      - -c
+                      - >-
+                        bun -e "import { Pool } from 'pg'; const p = new Pool({ connectionString: process.env.DATABASE_URL }); await p.query('create extension if not exists pgcrypto; create extension if not exists pg_trgm;'); await p.end();"
+                        && bun run db:migrate
+                        && NODE_ENV=development bun run db:seed
+                        && exec bun src/index.ts
+                    env:
+                      NODE_ENV: production
+                      PORT: "3001"
+                      DATABASE_URL: 'postgres://grimorio:preview-password@grimorio-pr-{{`{{.number}}`}}-postgres:5432/grimorio'
+                      BETTER_AUTH_SECRET: 'preview-pr-{{`{{.number}}`}}-secret-not-for-production-use'
+                      BETTER_AUTH_URL: 'https://pr-{{`{{.number}}`}}.grimorio.adryan.me'
+                      PUBLIC_APP_URL: 'https://pr-{{`{{.number}}`}}.grimorio.adryan.me'
+                      AVATAR_PUBLIC_BASE_URL: 'https://pr-{{`{{.number}}`}}.grimorio.adryan.me/avatars'
+                      CORS_ORIGIN: 'https://pr-{{`{{.number}}`}}.grimorio.adryan.me'
+                    probes:
+                      readiness:
+                        enabled: true
+                        custom: true
+                        spec:
+                          httpGet:
+                            path: /api/v1/health
+                            port: 3001
+                          periodSeconds: 10
+                          failureThreshold: 6
+                    resources:
+                      requests:
+                        cpu: 15m
+                        memory: 128Mi
+                      limits:
+                        memory: 512Mi
+              web:
+                strategy: RollingUpdate
+                annotations:
+                  sidecar.istio.io/proxyCPU: 10m
+                  sidecar.istio.io/proxyMemory: 128Mi
+                containers:
+                  main:
+                    image:
+                      repository: ghcr.io/bruhensant/grimorio-web
+                      tag: 'pr-{{`{{.number}}`}}'
+                      pullPolicy: Always
+                    env:
+                      PORT: "4200"
+                      API_BASE_URL: 'http://grimorio-pr-{{`{{.number}}`}}-api:3001'
+                    probes:
+                      readiness:
+                        enabled: true
+                        custom: true
+                        spec:
+                          httpGet:
+                            path: /healthz
+                            port: 4200
+                          periodSeconds: 10
+                          failureThreshold: 3
+                    resources:
+                      requests:
+                        cpu: 15m
+                        memory: 64Mi
+                      limits:
+                        memory: 256Mi
+            service:
+              postgres:
+                controller: postgres
+                ports:
+                  pg:
+                    port: 5432
+              api:
+                controller: api
+                ports:
+                  http:
+                    port: 3001
+              web:
+                controller: web
+                ports:
+                  http:
+                    port: 4200
+            rawResources:
+              preview-vs:
+                enabled: true
+                apiVersion: networking.istio.io/v1alpha3
+                kind: VirtualService
+                spec:
+                  spec:
+                    hosts:
+                      - 'pr-{{`{{.number}}`}}.grimorio.adryan.me'
+                    gateways:
+                      - istio-ingress/public
+                    http:
+                      - match:
+                          - uri:
+                              prefix: /
+                        route:
+                          - destination:
+                              host: 'grimorio-pr-{{`{{.number}}`}}-web.grimorio-pr-{{`{{.number}}`}}.svc.cluster.local'
+                              port:
+                                number: 4200
+      destination:
+        server: {{ include "workload.destinationServer" . }}
+        namespace: 'grimorio-pr-{{`{{.number}}`}}'
+      syncPolicy:
+        managedNamespaceMetadata:
+          labels:
+            istio-injection: "enabled"
+        automated:
+          enabled: true
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - RespectIgnoreDifferences=true
+{{- end }}
