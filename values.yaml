@@ -77,6 +77,15 @@ workloads:
         backend:
           host: fluxer.fluxer.svc.cluster.local
           port: 8080
+  grimorio:
+    enabled: true
+    ingress:
+      - name: grimorio
+        host: grimorio-api.adryan.me
+        oauth: false
+        backend:
+          host: grimorio.grimorio.svc.cluster.local
+          port: 3001
   home-assistant:
     enabled: true
     ingress:
