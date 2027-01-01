@@ -94,6 +94,15 @@
       ],
       "depNameTemplate": "ghcr.io/securo-finance/securo-frontend",
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Grimorio api/web Docker image Pins inside valuesObject (Helm template)",
+      "managerFilePatterns": ["/^templates\\/apps\\/grimorio\\.yaml$/"],
+      "matchStrings": [
+        "repository:\\s+(?<depName>ghcr\\.io/bruhensant/grimorio-(?:api|web))\\s+tag:\\s+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -163,6 +172,21 @@
       "matchPackageNames": ["ghcr.io/adryan30/botato"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": null,
+      "schedule": ["at any time"],
+      "minimumReleaseAge": null,
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash"
+    },
+    {
+      "description": "Grimorio api/web images: keep in lockstep and automerge release tag bumps",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": [
+        "ghcr.io/bruhensant/grimorio-api",
+        "ghcr.io/bruhensant/grimorio-web"
+      ],
+      "groupName": "grimorio",
+      "groupSlug": "grimorio",
       "schedule": ["at any time"],
       "minimumReleaseAge": null,
       "automerge": true,
