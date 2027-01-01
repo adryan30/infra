@@ -31,7 +31,7 @@ spec:
               main:
                 image:
                   repository: ghcr.io/bruhensant/grimorio-api
-                  tag: latest
+                  tag: v0.8.0
                   pullPolicy: Always
                 command:
                   - sh
@@ -96,7 +96,7 @@ spec:
               main:
                 image:
                   repository: ghcr.io/bruhensant/grimorio-web
-                  tag: latest
+                  tag: v0.8.0
                   pullPolicy: Always
                 env:
                   PORT: "4200"
