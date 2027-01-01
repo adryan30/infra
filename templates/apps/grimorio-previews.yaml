@@ -14,6 +14,9 @@ spec:
         github:
           owner: bruhensant
           repo: grimorio
+          tokenRef:
+            secretName: argocd-grimorio-previews-github
+            key: token
         requeueAfterSeconds: 120
   template:
     metadata:
