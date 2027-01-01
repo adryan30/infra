@@ -52,6 +52,11 @@ spec:
         login: true
         passwordSecret:
           name: sphere-fluxer
+      - name: grimorio
+        createdb: false
+        login: true
+        passwordSecret:
+          name: sphere-grimorio
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
@@ -140,3 +145,22 @@ spec:
   owner: fluxer
   cluster:
     name: sphere
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: grimorio-db
+  namespace: storage
+spec:
+  name: grimorio
+  owner: grimorio
+  cluster:
+    name: sphere
+  # grimorio uses pgcrypto + pg_trgm (GIN trigram indexes on cards/binders/profiles);
+  # the grimorio role has no superuser/CREATE-extension privilege, so CNPG creates
+  # them declaratively (same pattern as securo-db's vector extension).
+  extensions:
+    - name: pgcrypto
+      ensure: present
+    - name: pg_trgm
+      ensure: present

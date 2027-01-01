@@ -1,0 +1,156 @@
+{{- if eq (include "workload.enabled" (dict "root" . "name" "grimorio")) "true" }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: grimorio
+  namespace: argocd
+  finalizers:
+    {{- include "workload.finalizers" . | nindent 4 }}
+  labels:
+    name: grimorio
+spec:
+  project: default
+  source:
+    repoURL: https://bjw-s-labs.github.io/helm-charts
+    targetRevision: 5.4.0
+    chart: app-template
+    helm:
+      valuesObject:
+        controllers:
+          api:
+            # Recreate: RWO avatars PVC cannot multi-attach across Shardblade nodes.
+            strategy: Recreate
+            annotations:
+              reloader.stakater.com/auto: "true"
+              sidecar.istio.io/proxyCPU: 10m
+              sidecar.istio.io/proxyMemory: 128Mi
+            containers:
+              main:
+                image:
+                  repository: ghcr.io/bruhensant/grimorio-api
+                  tag: latest
+                  pullPolicy: Always
+                env:
+                  NODE_ENV: production
+                  PORT: "3001"
+                  TZ: America/Bahia
+                  AVATAR_STORAGE_DIR: /data/avatars
+                  AVATAR_PUBLIC_BASE_URL: https://grimorio.adryan.me/avatars
+                  BETTER_AUTH_URL: https://grimorio.adryan.me
+                  PUBLIC_APP_URL: https://grimorio.adryan.me
+                  CORS_ORIGIN: https://grimorio.adryan.me,https://grimorio.club,*.grimorio.adryan.me
+                  MAIL_FROM: Grimorio <noreply@grimorio.club>
+                envFrom:
+                  - secretRef:
+                      name: grimorio-env
+                probes:
+                  startup:
+                    enabled: true
+                    custom: true
+                    spec:
+                      httpGet:
+                        path: /api/v1/health
+                        port: 3001
+                      periodSeconds: 5
+                      timeoutSeconds: 3
+                      failureThreshold: 24
+                  liveness:
+                    enabled: true
+                    custom: true
+                    spec:
+                      httpGet:
+                        path: /api/v1/health
+                        port: 3001
+                      periodSeconds: 20
+                      timeoutSeconds: 3
+                      failureThreshold: 3
+                  readiness:
+                    enabled: true
+                    custom: true
+                    spec:
+                      httpGet:
+                        path: /api/v1/health
+                        port: 3001
+                      periodSeconds: 10
+                      timeoutSeconds: 3
+                      failureThreshold: 3
+                resources:
+                  requests:
+                    cpu: 15m
+                    memory: 128Mi
+                  limits:
+                    memory: 512Mi
+          web:
+            strategy: RollingUpdate
+            annotations:
+              sidecar.istio.io/proxyCPU: 10m
+              sidecar.istio.io/proxyMemory: 128Mi
+            containers:
+              main:
+                image:
+                  repository: ghcr.io/bruhensant/grimorio-web
+                  tag: latest
+                  pullPolicy: Always
+                env:
+                  PORT: "4200"
+                  API_BASE_URL: http://grimorio-api:3001
+                probes:
+                  liveness:
+                    enabled: true
+                    custom: true
+                    spec:
+                      httpGet:
+                        path: /healthz
+                        port: 4200
+                      periodSeconds: 20
+                      timeoutSeconds: 3
+                      failureThreshold: 3
+                  readiness:
+                    enabled: true
+                    custom: true
+                    spec:
+                      httpGet:
+                        path: /healthz
+                        port: 4200
+                      periodSeconds: 10
+                      timeoutSeconds: 3
+                      failureThreshold: 3
+                resources:
+                  requests:
+                    cpu: 15m
+                    memory: 64Mi
+                  limits:
+                    memory: 256Mi
+        service:
+          api:
+            controller: api
+            ports:
+              http:
+                port: 3001
+          web:
+            controller: web
+            ports:
+              http:
+                port: 4200
+        persistence:
+          avatars:
+            enabled: true
+            type: persistentVolumeClaim
+            accessMode: ReadWriteOnce
+            size: 1Gi
+            advancedMounts:
+              api:
+                main:
+                  - path: /data/avatars
+
+  destination:
+    server: {{ include "workload.destinationServer" . }}
+    namespace: grimorio
+
+  info:
+    - name: "Homepage:"
+      value: "https://grimorio.adryan.me"
+
+  {{- include "workload.syncPolicy" (dict "profile" "workload") | nindent 2 }}
+  revisionHistoryLimit: {{ include "workload.revisionHistoryLimit" . }}
+{{- end }}
