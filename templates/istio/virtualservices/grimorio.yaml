@@ -1,1 +1,37 @@
-{{- include "workload.virtualServices" (dict "root" . "name" "grimorio") }}
+{{- if eq (include "workload.enabled" (dict "root" . "name" "grimorio")) "true" }}
+# Custom VS: grimorio splits API (Hono/Better Auth + avatars, port 3001) and
+# web (Angular SPA + OG server, port 4200) into separate Services behind one
+# host — the generic single-backend workload.virtualServices helper can't
+# express path-based routing across two backends (same pattern as securo.yaml).
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: grimorio
+  namespace: istio-ingress
+  labels:
+    app: grimorio
+spec:
+  hosts:
+    - "grimorio.club"
+  gateways:
+    - public
+  http:
+    - match:
+        - uri:
+            prefix: /api
+        - uri:
+            prefix: /avatars
+      route:
+        - destination:
+            port:
+              number: 3001
+            host: grimorio-api.grimorio.svc.cluster.local
+    - match:
+        - uri:
+            prefix: /
+      route:
+        - destination:
+            port:
+              number: 4200
+            host: grimorio-web.grimorio.svc.cluster.local
+{{- end }}
