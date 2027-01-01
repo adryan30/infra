@@ -156,6 +156,16 @@ spec:
                     http:
                       - match:
                           - uri:
+                              prefix: /api
+                          - uri:
+                              prefix: /avatars
+                        route:
+                          - destination:
+                              host: 'grimorio-pr-{{`{{.number}}`}}-api.grimorio-pr-{{`{{.number}}`}}.svc.cluster.local'
+                              port:
+                                number: 3001
+                      - match:
+                          - uri:
                               prefix: /
                         route:
                           - destination:
