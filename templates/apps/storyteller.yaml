@@ -42,8 +42,11 @@ spec:
                 main:
                   image:
                     repository: registry.gitlab.com/storyteller-platform/storyteller
-                    tag: latest
-                    pullPolicy: Always
+                    # Hold on v2 while v3 pre-alignment runs locally (#281);
+                    # `latest` now resolves to v3 and a pod restart would
+                    # migrate the prod DB unintentionally.
+                    tag: web-v2.14.28
+                    pullPolicy: IfNotPresent
                   env:
                     ENABLE_WEB_READER: true
                   envFrom:
