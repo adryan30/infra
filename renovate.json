@@ -14,6 +14,14 @@
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
   "rebaseWhen": "conflicted",
+  "hostRules": [
+    {
+      "hostType": "docker",
+      "matchHost": "ghcr.io",
+      "username": "adryan30",
+      "password": "{{ secrets.GHCR_PAT }}"
+    }
+  ],
   "enabledManagers": [
     "argocd",
     "custom.regex"
